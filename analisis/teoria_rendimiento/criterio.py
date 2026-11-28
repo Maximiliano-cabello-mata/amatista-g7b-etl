@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Prototipo del criterio automatico (pares + teoria) probado con errores sembrados. Uso: criterio.py PLANO DATOS.
 """Prototipo del criterio automático para el cubo: cada medición se juzga contra sus pares y contra la teoría.
 Prueba sin etiquetas humanas: se corrompen mediciones a propósito y se mide cuántas detecta y cuántas buenas marca mal."""
 import csv, math, sys, time
@@ -6,18 +7,21 @@ import duckdb, numpy as np
 plano, datos = sys.argv[1], sys.argv[2]
 rng = np.random.default_rng(11)
 c = duckdb.connect()
+# [REVISION-SEGURIDAD] (baja) Ruta interpolada en SQL con f-string (archivo local; usar parametros si se reutiliza).
 c.execute(rf"""create table m as select row_number() over () rid, dispositivo || ' · ' || backend id, backend,
     regexp_extract(version, '^(\d+\.\d+)') version, escena, ln(valor) lv
     from read_csv_auto('{plano}', header=true) where n_dispositivos = 1 and valor > 0
     and not regexp_matches(version, 'alpha|beta|rc', 'i')""")
 df = c.execute("select rid, id, backend, version, escena, lv from m").df()
 # Teoría por combinación (los factores que exportó teoria.py)
+# [REVISION-BUG] (baja) open() sin cerrar en las lecturas de CSV.
 L = lambda f: {r[k]: r for r in csv.DictReader(open(f'{datos}/{f}', encoding='utf-8')) for k in [list(r)[0]]}
 D, V, E = L('dispositivos.csv'), L('versiones.csv'), L('escenas.csv')
 BV = {r['clave']: float(r['efecto']) for r in csv.DictReader(open(f'{datos}/backend_version.csv', encoding='utf-8'))}
 BE = {r['clave']: float(r['efecto']) for r in csv.DictReader(open(f'{datos}/backend_escena.csv', encoding='utf-8'))}
 base = float({r['clave']: r['valor'] for r in csv.DictReader(open(f'{datos}/modelo.csv'))}['base_log'])
 def teoria(i, b, v, e):
+    """Prediccion teorica (log) de una combinacion dispositivo/backend/version/escena."""
     return base + float(D[i]['efecto']) + float(V[v]['efecto']) + BV.get(f'{b}|{v}', 0) + float(E[e]['efecto']) + BE.get(f'{b}|{e}', 0)
 df['teo'] = [teoria(i, b, v, e) for i, b, v, e in zip(df.id, df.backend, df.version, df.escena)]
 

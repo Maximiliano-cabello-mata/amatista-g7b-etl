@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pipeline MongoDB idempotente (solo para aranas con guardar_en_mongo = True; ninguna actual).
 """Pipeline de MongoDB: idempotente y solo para las arañas que lo piden (guardar_en_mongo = True).
 
 Lo normal en G7B es que lo crudo vaya al lago y que a MongoDB llegue solo lo aceptado por el embudo
@@ -26,13 +27,16 @@ def guardar(coleccion, datos):
 
 
 class MongoPipeline:
+    """Pipeline de Scrapy que guarda items en MongoDB por doc_id."""
     def __init__(self, mongo_uri, base, coleccion):
+        """Guarda URI, base y coleccion."""
         self.mongo_uri, self.base, self.nombre_coleccion = mongo_uri, base, coleccion
         self.cliente = None
         self.coleccion = None
 
     @classmethod
     def from_crawler(cls, crawler):
+        """Lee la configuracion de settings o del entorno."""
         s = crawler.settings
         pipeline = cls(s.get("MONGO_URI") or os.getenv("MONGO_URI"), s.get("MONGO_DATABASE", "conocimiento_3d"),
                        s.get("MONGO_COLLECTION", "documentos"))
@@ -41,9 +45,11 @@ class MongoPipeline:
 
     # spider=None: Scrapy 2.11 pasa la araña; las versiones nuevas ya no (se toma de crawler).
     def _arana(self, spider):
+        """La arana actual (compatibilidad Scrapy 2.11 / 2.13+)."""
         return spider or getattr(getattr(self, "crawler", None), "spider", None)
 
     def open_spider(self, spider=None):
+        """Conecta a MongoDB solo si la arana lo pide."""
         spider = self._arana(spider)
         if not getattr(spider, "guardar_en_mongo", False):
             return  # el crudo va al lago: no hace falta ni conectarse
@@ -56,6 +62,7 @@ class MongoPipeline:
         self.coleccion.create_index("doc_id", unique=True)
 
     def process_item(self, item, spider=None):
+        """Guarda el item (si hay coleccion y doc_id)."""
         spider = self._arana(spider)
         if self.coleccion is None:
             return item
@@ -69,5 +76,6 @@ class MongoPipeline:
         return item
 
     def close_spider(self, spider=None):
+        """Cierra el cliente."""
         if self.cliente:
             self.cliente.close()

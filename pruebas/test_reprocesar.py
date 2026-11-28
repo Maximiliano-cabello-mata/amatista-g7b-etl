@@ -34,6 +34,7 @@ RUTA = "bronce/blender-stackexchange/2026-11-11/1.jsonl.gz"
 
 
 def _gz(registros):
+    """Funcion auxiliar (doble o utilidad de prueba): gz."""
     bufer = io.BytesIO()
     with gzip.GzipFile(fileobj=bufer, mode="wb", mtime=0) as gz:
         for r in registros:
@@ -42,6 +43,7 @@ def _gz(registros):
 
 
 def _entorno(*registros, ruta=RUTA):
+    """Funcion auxiliar (doble o utilidad de prueba): entorno."""
     lago = LagoMemoria()
     lago.archivos[ruta] = _gz(registros)
     catalogo = {"fuentes": [f for f in cat.cargar()["fuentes"] if f["id"] in ("blender-stackexchange", "blender-manual")]}
@@ -49,16 +51,19 @@ def _entorno(*registros, ruta=RUTA):
 
 
 def _correr(lago, catalogo, taxonomia, **kw):
+    """Funcion auxiliar (doble o utilidad de prueba): correr."""
     return procesar(lago, catalogo, taxonomia, salida=lambda *_: None, **kw)
 
 
 def _con_animacion(taxonomia):
+    """Funcion auxiliar (doble o utilidad de prueba): con animacion."""
     nueva = copy.deepcopy(taxonomia)
     nueva["preguntas"]["P9"] = {"nombre": "Animación stop motion", "claves": [["animation", 2], ["keyframe", 2]]}
     return nueva
 
 
 def test_una_segunda_pasada_no_hace_nada():
+    """Prueba: una segunda pasada no hace nada."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA, ANIMACION)
     assert _correr(lago, catalogo, taxonomia) == {"aceptado": 1, "rechazado": 1}
     assert _correr(lago, catalogo, taxonomia) == {}
@@ -67,6 +72,7 @@ def test_una_segunda_pasada_no_hace_nada():
 
 
 def test_si_el_plan_crece_lo_rechazado_se_recupera_sin_duplicar():
+    """Prueba: si el plan crece lo rechazado se recupera sin duplicar."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA, ANIMACION)
     _correr(lago, catalogo, taxonomia)
     assert lago.leer_json(CONTEOS)["blender-stackexchange"] == {"aceptado:valor": 1, "rechazado:relevancia": 1}
@@ -89,6 +95,7 @@ def test_si_el_plan_crece_lo_rechazado_se_recupera_sin_duplicar():
 
 
 def test_lo_reevaluado_se_vuelve_a_publicar():
+    """Prueba: lo reevaluado se vuelve a publicar."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA, ANIMACION)
     _correr(lago, catalogo, taxonomia)
     salida = "plata/aceptados/blender-stackexchange/2026-11-11/1.jsonl.gz"
@@ -98,6 +105,7 @@ def test_lo_reevaluado_se_vuelve_a_publicar():
 
 
 def test_reevaluar_a_mano_una_fuente_o_un_lote():
+    """Prueba: reevaluar a mano una fuente o un lote."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA)
     _correr(lago, catalogo, taxonomia)
     assert _correr(lago, catalogo, taxonomia, solo_fuente="blender-manual", forzar=True) == {}
@@ -107,6 +115,7 @@ def test_reevaluar_a_mano_una_fuente_o_un_lote():
 
 
 def test_sin_reevaluar_ignora_reglas_nuevas():
+    """Prueba: sin reevaluar ignora reglas nuevas."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA, ANIMACION)
     _correr(lago, catalogo, taxonomia)
     assert _correr(lago, catalogo, _con_animacion(taxonomia), reevaluar=False) == {}
@@ -114,6 +123,7 @@ def test_sin_reevaluar_ignora_reglas_nuevas():
 
 def test_lo_procesado_antes_del_reprocesamiento_se_reevalua_una_vez():
     # Entradas viejas de control/procesados.json no tienen «reglas»: se evalúan de nuevo, una sola vez.
+    """Prueba: lo procesado antes del reprocesamiento se reevalua una vez."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA)
     lago.escribir_json(PROCESADOS, {RUTA: {"cuando": "2026-11-11T00:00:00+00:00", "aceptado": 0}})
     assert _correr(lago, catalogo, taxonomia) == {"aceptado": 1}
@@ -122,6 +132,7 @@ def test_lo_procesado_antes_del_reprocesamiento_se_reevalua_una_vez():
 
 def test_una_fuente_que_entra_al_catalogo_despues_se_recupera():
     # Pasó con krita-noticias: llegó a bronce antes de estar en el catálogo del procesador.
+    """Prueba: una fuente que entra al catalogo despues se recupera."""
     lago, catalogo, taxonomia = _entorno(PREGUNTA)
     vacio = {"fuentes": [f for f in catalogo["fuentes"] if f["id"] != "blender-stackexchange"]}
     assert _correr(lago, vacio, taxonomia) == {"rechazado": 1}
@@ -130,6 +141,7 @@ def test_una_fuente_que_entra_al_catalogo_despues_se_recupera():
 
 
 def test_alias_de_la_arana_antigua():
+    """Prueba: alias de la arana antigua."""
     registro = {"fuente": "Blender Docs", "url": "https://docs.blender.org/manual/en/5.2/x.html",
                 "titulo": "Simplify", "contenido": "corto"}
     lago, catalogo, taxonomia = _entorno(registro, ruta="bronce/zyte/blender_docs/2026-11-01/1.jsonl.gz")
@@ -141,10 +153,12 @@ def test_alias_de_la_arana_antigua():
 # --------------------------------------------------------------- filtros corregidos (VERSION_EMBUDO 2)
 
 def _fuente(id_):
+    """Funcion auxiliar (doble o utilidad de prueba): fuente."""
     return cat.por_id(cat.cargar())[id_]
 
 
 def test_mixto_es_un_idioma_admitido():
+    """Prueba: mixto es un idioma admitido."""
     texto = ("Para mejorar el rendimiento del viewport activa Simplify y baja las muestras. "
              "Enable Simplify in the render settings and set samples to 16 for better performance. "
              "En Blender 4.2 con una Intel UHD 620 pasa de 9 fps a 24 fps. The viewport is faster this way.")
@@ -154,6 +168,7 @@ def test_mixto_es_un_idioma_admitido():
 
 
 def test_un_resumen_corto_sin_palabras_vacias_no_se_rechaza_por_idioma():
+    """Prueba: un resumen corto sin palabras vacias no se rechaza por idioma."""
     doc = {"url": "https://www.blender.org/press/x/", "titulo": "Blender 5.3 Release",
            "texto": "Cycles GPU rendering performance improvements, viewport optimization, Vulkan backend, "
                     "EEVEE shadows, Geometry Nodes bundles, sculpt brushes, compositor nodes",
@@ -163,6 +178,7 @@ def test_un_resumen_corto_sin_palabras_vacias_no_se_rechaza_por_idioma():
 
 
 def test_el_manual_279_no_se_marca_como_desactualizado():
+    """Prueba: el manual 279 no se marca como desactualizado."""
     texto = ("In Blender 2.79 the viewport performance depends on the Simplify settings. Lower the subdivision "
              "levels and the samples to keep 30 fps on integrated graphics. The render time with Cycles drops "
              "when you use fewer samples and a smaller tile size; Blender Internal is faster on old computers. ") * 2
@@ -176,6 +192,7 @@ def test_el_manual_279_no_se_marca_como_desactualizado():
 
 
 def test_cambiar_la_operacion_de_una_fuente_no_reevalua_lo_ya_traido():
+    """Prueba: cambiar la operacion de una fuente no reevalua lo ya traido."""
     from g7b_ingesta.procesar import huella_reglas
 
     fuente = {"id": "x", "activa": True, "modo": "texto_completo", "umbrales": {"valor_min": 0},

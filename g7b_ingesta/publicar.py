@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Plata (aceptados) -> MongoDB conocimiento_3d.documentos; idempotente por doc_id y huella; guarda de tamano.
 """Plata → MongoDB: lo aceptado por el embudo se publica en conocimiento_3d.documentos (zona oro).
 
     python -m g7b_ingesta.publicar
@@ -27,6 +28,7 @@ LIMITE_MB = 400
 
 
 def a_registro(doc):
+    """Documento de plata -> registro de MongoDB (doc_id = sha256 de la URL)."""
     embudo = doc.get("embudo", {})
     return {
         "doc_id": hashlib.sha256((doc.get("url") or "").encode("utf-8")).hexdigest(),
@@ -44,7 +46,10 @@ def a_registro(doc):
     }
 
 
+# [REVISION-BUG] Si dbstats falla (p. ej. el usuario 'solo escribe' no tiene permiso dbStats) se devuelve 0.0
+# y la guarda de LIMITE_MB queda desactivada sin aviso. Registrar el error o tratarlo como 'no se puede verificar'.
 def tamano_mb(base):
+    """Tamano de datos de la base en MB (0.0 si dbstats falla)."""
     try:
         return base.command("dbstats").get("dataSize", 0) / 1024 / 1024
     except Exception:
@@ -62,6 +67,7 @@ def diagnostico(cliente, base):
 
 
 def publicar(lago, base, simulacro=False, limite_mb=LIMITE_MB, salida=print):
+    """Publica los archivos de plata/aceptados aun no publicados."""
     publicados = lago.leer_json(PUBLICADOS, por_omision={}) or {}
     coleccion = base[COLECCION]
     if not simulacro:
@@ -92,6 +98,7 @@ def publicar(lago, base, simulacro=False, limite_mb=LIMITE_MB, salida=print):
 
 
 def main(argv=None):
+    """CLI de publicar (requiere MONGO_URI)."""
     p = argparse.ArgumentParser(prog="publicar")
     p.add_argument("--simulacro", action="store_true")
     o = p.parse_args(argv)

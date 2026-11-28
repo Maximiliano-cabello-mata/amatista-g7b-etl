@@ -1,4 +1,5 @@
 # Imagen de diagnóstico sin Python SDK de Azure CLI y sin servidor HTTP.
+# [REVISION-SEGURIDAD] (baja) Imagen base por etiqueta, no por digest: builds no reproducibles.
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /opt/g7b

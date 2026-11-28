@@ -1,5 +1,8 @@
+# [REVISION 2026-11-27] Construye y publica el cubo g7b.cubo/1 (DuckDB + Parquet) desde mediciones g7b.telemetria/1 de plata.
+# Entradas: lago (plata/telemetria) o carpeta local. Salidas: carpeta local y oro/cubos/<version>/ + puntero control/cubo_actual.json.
 """Cubo v1 sobre g7b.telemetria/1; no produce perfiles ni recomendaciones."""
 import argparse
+# [REVISION-MUERTO] Counter se importa y no se usa.
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
@@ -18,24 +21,29 @@ DIMENSIONES = ('dispositivo', 'version', 'escena', 'perfil', 'tiempo', 'origen')
 
 
 def serializar(dato):
+    """JSON canonico (claves ordenadas, sin NaN) en bytes."""
     return json.dumps(dato, sort_keys=True, ensure_ascii=False, allow_nan=False).encode('utf-8')
 
 
 def sha(datos):
+    """SHA-256 hexadecimal de bytes."""
     return hashlib.sha256(datos).hexdigest()
 
 
 def clave(dato):
+    """Clave de dimension: sha256 del dato serializado."""
     return sha(serializar(dato))
 
 
 def texto(valor):
+    """Valida un campo de texto no vacio (<= 1000)."""
     if not isinstance(valor, str) or not valor.strip() or len(valor) > 1000:
         raise ValueError('campo de texto requerido o excesivo')
     return valor
 
 
 def validar(f):
+    """Valida una fila g7b.telemetria/1 y devuelve su instante en UTC."""
     if not isinstance(f, dict) or f.get('contrato') != 'g7b.telemetria/1' or f.get('sintetico') is not False:
         raise ValueError('contrato desconocido o dato sintético')
     for campo in ('id', 'huella_origen'):
@@ -70,6 +78,7 @@ def validar(f):
 
 
 def preparar(entradas):
+    """Valida, deduplica por id y ordena; devuelve (filas, procedencia, leidos)."""
     unicos, procedencia = {}, set()
     leidos = 0
     for ruta, f in entradas:
@@ -86,9 +95,11 @@ def preparar(entradas):
 
 
 def modelo(con, filas, procedencia):
+    """Crea tablas de dimensiones, hechos y vistas en la conexion DuckDB."""
     dimensiones = {d: {} for d in DIMENSIONES}
     hechos = []
     for f in filas:
+        # [REVISION-OPTIMIZAR] validar(f) ya se llamo en preparar(): se valida dos veces cada fila.
         fecha = validar(f)
         equipo = f.get('equipo', {})
         dispositivo = {'fuente': f['fuente'], 'equipo': equipo} if f['fuente'] == 'sonda' else {
@@ -161,6 +172,7 @@ def modelo(con, filas, procedencia):
 
 
 def construir(entradas, destino):
+    """Construye el cubo en una carpeta vacia, verifica DuckDB vs Parquet y escribe el manifiesto."""
     filas, procedencia, leidos = preparar(entradas)
     destino = Path(destino)
     destino.mkdir(parents=True, exist_ok=True)
@@ -207,6 +219,7 @@ def construir(entradas, destino):
 
 
 def leer_lago(lago):
+    """Genera (ruta, fila) desde plata/telemetria/<estado>/<fuente>/ verificando la procedencia."""
     for ruta in sorted(lago.listar('plata/telemetria/')):
         partes = ruta.split('/')
         if len(partes) != 5 or not ruta.endswith('.jsonl.gz') or partes[2] not in ('aceptado', 'revision'):
@@ -218,6 +231,7 @@ def leer_lago(lago):
 
 
 def publicar(lago, destino, manifiesto):
+    """Sube y verifica cada artefacto y actualiza el puntero del cubo vigente."""
     destino = Path(destino)
     version = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:12]
     rutas = {}
@@ -245,6 +259,7 @@ def publicar(lago, destino, manifiesto):
 
 
 def main():
+    """CLI del cubo (--entrada o --azure)."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--entrada', type=Path, help='carpeta de JSONL normalizados, búsqueda recursiva')
     p.add_argument('--azure', action='store_true', help='leer plata y publicar versión verificada')
@@ -258,6 +273,7 @@ def main():
         entradas = leer_lago(lago)
     else:
         def locales():
+            """Genera (ruta_relativa, fila) desde JSONL locales."""
             for ruta in sorted(a.entrada.rglob('*.jsonl')):
                 with ruta.open(encoding='utf-8') as archivo:
                     for linea in archivo:

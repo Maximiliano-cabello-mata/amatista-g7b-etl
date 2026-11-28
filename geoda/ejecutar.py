@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Ejecuta el planificador sobre un cubo verificado y escribe informe, perfiles y operaciones (sin aplicar cambios).
 """Ejecuta el planificador sobre una entrega verificada del cubo, sin aplicar cambios."""
 import argparse
 from collections import Counter
@@ -11,9 +12,11 @@ from . import VERSION, costos, perfiles, planificador
 
 
 def ejecutar(entrada, salida):
+    """Verifica manifiesto y conteos, genera perfiles y cuenta planes por estado."""
     entrada, salida = Path(entrada), Path(salida)
     meta = json.loads((entrada / 'manifiesto.json').read_text(encoding='utf-8'))
     db = entrada / 'oro/cubo.duckdb'
+    # [REVISION-OPTIMIZAR] Lee el .duckdb entero en memoria para el hash; hashlib por bloques evita picos de RAM.
     digest = hashlib.sha256(db.read_bytes()).hexdigest()
     if meta.get('contrato') != 'g7b.cubo/1' or digest != meta['archivos']['oro/cubo.duckdb']['sha256']:
         raise ValueError('No coincide el contrato o la huella del cubo')

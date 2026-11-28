@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Abre/actualiza/cierra el issue 'g7b-alerta' segun el resultado del ciclo.
 # Aviso del ciclo: abre o actualiza un issue «g7b-alerta» si algo falló o hay fuentes atrasadas;
 # lo cierra cuando una vuelta sale bien. Termina en error si hubo problemas, para que la vuelta
 # también se vea en rojo en la pestaña Actions.

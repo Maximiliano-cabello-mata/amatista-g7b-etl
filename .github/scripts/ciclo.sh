@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Una vuelta del flujo G7B: lanza cada workflow con workflow_dispatch y espera su resultado.
 # Una vuelta del flujo de G7B: lanza cada tarea con workflow_dispatch y espera su resultado.
 #
 # No se detiene en la primera falla: con lo que haya, lo siguiente puede servir igual (publicar lo

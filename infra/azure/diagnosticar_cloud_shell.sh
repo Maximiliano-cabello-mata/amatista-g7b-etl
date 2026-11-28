@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Diagnostico de solo lectura de la suscripcion y el grupo g7b en Cloud Shell.
 # DIAGNOSTICO PARA CLOUD SHELL (Bash): cero recursos creados, cero llaves leidas.
 # Solo imprime nombres de recursos, suscripcion, presupuestos y seguridad publica.
 # No se leen contenidos de Blob ni claves de acceso.

@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Verifica la base operativa en Azure (Job, ACR, workspace, storage, federacion y roles) y prepara what-if.
+# Nunca aplica cambios ni inicia Jobs. Requiere Azure CLI autenticada.
 """Verifica la base conocida y prepara what-if. Nunca aplica ni inicia Jobs."""
 import argparse
 import json
@@ -23,15 +25,18 @@ ROLES = {"AcrPull": "7f951dda-4ed3-4680-a7ca-43fe172d538d",
 
 
 def require(condition, message):
+    """Lanza RevisionError(message) si la condicion es falsa."""
     if not condition:
         raise RevisionError(message)
 
 
 def region(value):
+    """Region normalizada."""
     return str(value).replace(" ", "").lower()
 
 
 def check_job(job):
+    """Comprueba que el Job coincide exactamente con la base esperada."""
     require(region(job.get("location")) == "westus2", "REGION_JOB_DIFERENTE")
     require(job.get("state") == "Succeeded", "JOB_NO_ESTABLE")
     require(job.get("identity") == "SystemAssigned", "IDENTIDAD_JOB_DIFERENTE")
@@ -69,6 +74,7 @@ def check_job(job):
 
 
 def check_role(assignments, scope, principal, name):
+    """Comprueba una asignacion de rol en el alcance exacto."""
     matches = [x for x in assignments if x.get("scope", "").lower() == scope.lower()
                and x.get("principalId", "").lower() == principal.lower()
                and x.get("roleDefinitionId", "").lower().endswith("/" + ROLES[name])]
@@ -77,6 +83,7 @@ def check_role(assignments, scope, principal, name):
 
 
 def what_if(template, parameters):
+    """Ejecuta what-if de una plantilla Bicep y rechaza creaciones/eliminaciones no previstas."""
     emit("PREPARANDO_PLAN", {"plantilla": template, "limite_segundos": 600,
                              "nota": "Azure puede tardar varios minutos; no se aplican cambios."})
     # Temporal privado, fuera del repositorio, sin secretos. Siempre Incremental.
@@ -101,6 +108,7 @@ def what_if(template, parameters):
 
 
 def main(argv=None):
+    """Revision completa; codigo 0 si la base coincide."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", action="store_true", help="Anade what-if del Job; nunca aplica")
     parser.add_argument("--plan-logs", action="store_true", help="Anade what-if de la ruta candidata; no cambia destino")

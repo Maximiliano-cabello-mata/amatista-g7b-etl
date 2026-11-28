@@ -27,15 +27,18 @@ URL = "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/simp
 
 
 def respuesta(html=PAGINA, url=URL):
+    """Funcion auxiliar (doble o utilidad de prueba): respuesta."""
     return HtmlResponse(url=url, body=html.encode("utf-8"), headers={"Content-Type": "text/html"},
                         request=Request(url))
 
 
 def correr(arana, resp, prefijo="https://docs.blender.org/manual/en/5.2/render/cycles/"):
+    """Funcion auxiliar (doble o utilidad de prueba): correr."""
     return list(arana.parse_pagina(resp, version="5.2", seccion="render/cycles", prefijo=prefijo))
 
 
 def test_manual_extrae_propiedades_codigo_y_jerarquia():
+    """Prueba: manual extrae propiedades codigo y jerarquia."""
     salida = correr(BlenderDocsSpider(), respuesta())
     doc, peticiones = salida[0], salida[1:]
     assert doc["titulo"] == "Simplify" and doc["jerarquia"] == ["Viewport"]
@@ -51,6 +54,7 @@ def test_manual_extrae_propiedades_codigo_y_jerarquia():
 
 
 def test_manual_huella_estable_y_sensible_al_cambio():
+    """Prueba: manual huella estable y sensible al cambio."""
     a = correr(BlenderDocsSpider(), respuesta())[0]
     b = correr(BlenderDocsSpider(), respuesta())[0]
     c = correr(BlenderDocsSpider(), respuesta(PAGINA.replace("faster", "much faster")))[0]
@@ -58,12 +62,14 @@ def test_manual_huella_estable_y_sensible_al_cambio():
 
 
 def test_manual_descarta_paginas_sin_contenido():
+    """Prueba: manual descarta paginas sin contenido."""
     vacia = "<html><body><article role='main'><h1>Índice</h1></article></body></html>"
     assert [x for x in correr(BlenderDocsSpider(), respuesta(vacia)) if isinstance(x, dict)] == []
 
 
 def test_manual_semillas_por_version_y_seccion():
     # Modo «enlaces» (el anterior, y la reserva cuando una versión no publica objects.inv).
+    """Prueba: manual semillas por version y seccion."""
     arana = ManualSphinxSpider(fuente="godot-docs", base="https://docs.godotengine.org/en", modo="enlaces",
                                versiones=json.dumps(["stable"]), secciones=json.dumps(["tutorials/3d/index.html"]))
     semilla = next(iter(arana.start_requests()))
@@ -78,6 +84,7 @@ def test_manual_semillas_por_version_y_seccion():
 
 
 def test_mongo_guardar_solo_si_cambia():
+    """Prueba: mongo guardar solo si cambia."""
     coleccion = mongomock.MongoClient()["conocimiento_3d"]["documentos"]
     coleccion.create_index("doc_id", unique=True)
     doc = {"doc_id": "a", "hash_contenido": "h1", "texto": "uno"}
@@ -90,6 +97,7 @@ def test_mongo_guardar_solo_si_cambia():
 
 
 def test_pipeline_no_conecta_si_la_arana_no_lo_pide():
+    """Prueba: pipeline no conecta si la arana no lo pide."""
     from motor_extraccion.pipelines import MongoPipeline
 
     pipeline = MongoPipeline(None, "conocimiento_3d", "documentos")
@@ -99,6 +107,7 @@ def test_pipeline_no_conecta_si_la_arana_no_lo_pide():
 
 
 def test_diagnostico_mongo():
+    """Prueba: diagnostico mongo."""
     from g7b_ingesta.publicar import diagnostico
 
     cliente = mongomock.MongoClient()
@@ -109,6 +118,7 @@ def test_diagnostico_mongo():
 
 
 def test_manual_cierra_al_llegar_al_tope():
+    """Prueba: manual cierra al llegar al tope."""
     import pytest
     from scrapy.exceptions import CloseSpider
 

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Audita candidatos de Site en Zyte y visita una vez el resto del inventario (requiere SHUB_APIKEY).
 """Audita candidatos archivados y visita una vez el resto del inventario de la fuente."""
 import hashlib
 import json
@@ -18,6 +19,7 @@ CONFIG = Path(__file__).resolve().parents[1] / "algoritmos/documentacion/validac
 
 
 def examinar(trabajo, cfg, anteriores, censo):
+    """Imprime las citas candidatas de un trabajo y devuelve sus URLs."""
     urls, ids = set(), set()
     candidatos = 0
     for item in trabajo.items.iter():
@@ -48,7 +50,9 @@ def examinar(trabajo, cfg, anteriores, censo):
 
 
 def ejecutar():
+    """Flujo completo de la auditoria."""
     cfg = json.loads(CONFIG.read_text(encoding="utf8"))
+    # [REVISION-SEGURIDAD] (baja) Id de proyecto Zyte fijo (883618).
     proyecto = ScrapinghubClient(os.environ["SHUB_APIKEY"]).get_project(883618)
     fuente = catalogo.por_id(catalogo.cargar())[cfg["fuente"]]
     if cfg["modelo"] != MODELO_SITE or not fuente["licencia_verificada"] or not fuente["activa"]:

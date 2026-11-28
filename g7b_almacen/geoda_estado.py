@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Genera el estado publico G7B -> Geoda (solo agregados verificados: cubo y conteo de documentos).
 """Puente público G7B → Geoda: publica SOLO agregados verificados, nunca huellas.
 
 El texto extraído por Zyte es conocimiento, NO rendimiento. No se generan
@@ -16,10 +17,12 @@ LIMITE_MANIFIESTO = 256_000
 
 
 def entero(valor):
+    """True si es int no negativo (no bool)."""
     return type(valor) is int and valor >= 0
 
 
 def estado_del_cubo(lago):
+    """Verifica puntero y manifiesto del cubo vigente y devuelve sus conteos."""
     puntero = lago.leer_json(ACTUAL)
     if not isinstance(puntero, dict) or puntero.get("contrato") != CONTRATO:
         raise ValueError("G7B: no hay cubo vigente verificado")
@@ -53,6 +56,7 @@ def estado_del_cubo(lago):
 
 
 def generar(lago, documentos):
+    """Documento g7b.geoda.estado/1."""
     if not entero(documentos):
         raise ValueError("G7B: conteo de documentos inválido")
     cubo = estado_del_cubo(lago)
@@ -67,14 +71,17 @@ def generar(lago, documentos):
 
 
 def total_documentos(uri):
+    """Cuenta documentos en MongoDB."""
     if not uri:
         raise ValueError("G7B: falta MONGO_URI para publicar el estado completo")
     from pymongo import MongoClient
     with MongoClient(uri, serverSelectionTimeoutMS=7000) as cliente:
+        # [REVISION-BUG] (baja) Base 'conocimiento_3d' fija: ignora MONGO_DATABASE, que si respetan publicar y la consola.
         return cliente["conocimiento_3d"]["documentos"].count_documents({})
 
 
 def main():
+    """CLI: escribe el JSON de salida."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--salida", type=Path, required=True)
     a = p.parse_args()

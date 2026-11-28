@@ -1,8 +1,11 @@
+# [REVISION 2026-11-27] Script: snapshot de Open Data -> CSV plano con el estandar g7b.hardware/1. Uso: convertir.py RAIZ_REPO ZIP SALIDA.
 """Snapshot de Blender Open Data → tabla plana con el estándar g7b.hardware/1 (mismo código que el lago)."""
 import csv, sys, time, collections
 from pathlib import Path
+# [REVISION-BUG] (baja) Inserta en sys.path una ruta recibida por argumento (ejecutar solo con rutas propias).
 sys.path.insert(0, sys.argv[1])
 from g7b_telemetria.capturar import registros_zip, opendata
+# [REVISION-MUERTO] 'limpiar' se importa y no se usa.
 from g7b_telemetria.hardware import limpiar
 zipf, salida = Path(sys.argv[2]), Path(sys.argv[3])
 errores = collections.Counter(); n = 0; t = time.time()

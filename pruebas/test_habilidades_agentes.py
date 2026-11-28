@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pruebas automaticas (pytest) de G7B; sin red ni servicios reales.
 import json
 from pathlib import Path
 
@@ -13,11 +14,13 @@ DATOS = Path(__file__).resolve().parents[1] / "algoritmos/documentacion"
 
 @pytest.fixture
 def piloto():
+    """Funcion auxiliar (doble o utilidad de prueba): piloto."""
     return tuple(json.loads((DATOS / nombre).read_text(encoding="utf-8")) for nombre in
                  ("resultados-site-4.1.json", "auditoria.json"))
 
 
 def test_piloto_versionado(piloto):
+    """Prueba: piloto versionado."""
     r = revisar_site(*piloto)
     assert (r["bloques_utiles"], r["bloques_revisados"]) == (64, 70)
     assert (r["paginas_con_candidatos"], r["paginas_visitadas"]) == (46, 131)
@@ -28,6 +31,7 @@ def test_piloto_versionado(piloto):
 
 @pytest.mark.parametrize("cambio", ["etiqueta", "id", "reserva", "censo", "decision"])
 def test_evidencia_incoherente(piloto, cambio):
+    """Prueba: evidencia incoherente."""
     informe, etiquetas = piloto
     if cambio == "etiqueta":
         informe["evidencia"][0]["util"] = "false"
@@ -45,6 +49,7 @@ def test_evidencia_incoherente(piloto, cambio):
 
 
 def test_sin_reserva(piloto):
+    """Prueba: sin reserva."""
     informe, _ = piloto
     informe["calibracion_paginas_ineditas"].update(
         k=0, n=0, precision=None, inferior_95_unilateral=0, habilitada=False)
@@ -53,6 +58,7 @@ def test_sin_reserva(piloto):
 
 
 def test_reserva_supera_umbral(piloto):
+    """Prueba: reserva supera umbral."""
     informe, etiquetas = piloto
     for f in informe["evidencia"]:
         f["util"] = True
@@ -65,6 +71,7 @@ def test_reserva_supera_umbral(piloto):
 
 
 def test_cubo_vacio_y_mediciones_defectuosas(tmp_path):
+    """Prueba: cubo vacio y mediciones defectuosas."""
     ruta = tmp_path / "cubo.duckdb"
     with duckdb.connect(str(ruta)) as con:
         con.execute("CREATE TABLE mediciones (id VARCHAR, unidad VARCHAR, valor DOUBLE, fuente VARCHAR, estado VARCHAR)")
@@ -81,6 +88,7 @@ def test_cubo_vacio_y_mediciones_defectuosas(tmp_path):
 
 
 def test_cubo_ausente_o_incompatible(tmp_path):
+    """Prueba: cubo ausente o incompatible."""
     ruta = tmp_path / "ausente.duckdb"
     with pytest.raises(FileNotFoundError):
         revisar_cubo(ruta)

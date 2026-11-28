@@ -32,12 +32,14 @@ from g7b_telemetria.capturar import capturar_incremental, opendata, seleccionar_
     ("Tarjeta Inventada 9000", "desconocida", None, "desconocido"),
 ])
 def test_gpu_se_lee_igual_venga_de_donde_venga(nombre, clase, vram, fabricante):
+    """Prueba: gpu se lee igual venga de donde venga."""
     g = hardware.gpu(nombre)
     assert (g["clase"], g["vram_gb"], g["fabricante"]) == (clase, vram, fabricante)
     assert "(R)" not in g["nombre"] and "(TM)" not in g["nombre"]
 
 
 def test_nivel_con_las_reglas_de_geoda():
+    """Prueba: nivel con las reglas de geoda."""
     assert hardware.de_benchmark(["Intel(R) UHD Graphics 620"], "ONEAPI")["nivel"] == "N2"
     assert hardware.de_benchmark(["NVIDIA GeForce RTX 4090"], "OPTIX")["nivel"] == "N4"
     assert hardware.de_benchmark(["NVIDIA GeForce RTX 3060 Laptop GPU"], "OPTIX")["nivel"] == "N3"
@@ -48,6 +50,7 @@ def test_nivel_con_las_reglas_de_geoda():
 
 
 def test_benchmark_de_cpu_no_inventa_la_gpu():
+    """Prueba: benchmark de cpu no inventa la gpu."""
     b = hardware.de_benchmark(["AMD Ryzen 9 5950X 16-Core Processor"], "CPU", "Linux")
     assert b["mide"] == "cpu" and b["nivel"] is None and b["cpus"][0]["familia"] == "Ryzen"
     desconocida = hardware.de_benchmark(["Tarjeta Inventada 9000"], "OPTIX")
@@ -55,6 +58,7 @@ def test_benchmark_de_cpu_no_inventa_la_gpu():
 
 
 def test_opendata_lleva_el_bloque_hardware():
+    """Prueba: opendata lleva el bloque hardware."""
     fila = opendata(registro(1, "2026-11-01T00:00:00Z", gpu="NVIDIA GeForce RTX 3060 Laptop GPU"))[0]
     assert fila["hardware"]["estandar"] == "g7b.hardware/1" and fila["hardware"]["nivel"] == "N3"
 
@@ -62,6 +66,7 @@ def test_opendata_lleva_el_bloque_hardware():
 # --- Open Data completo, por tandas -------------------------------------------------------------
 
 def registro(i, creado, gpu="NVIDIA GeForce RTX 4060"):
+    """Funcion auxiliar (doble o utilidad de prueba): registro."""
     return {"schema_version": "v4", "id": f"00000000-0000-0000-0000-{i:012d}", "created_at": creado,
             "data": [{"blender_version": {"version": "4.2.0"}, "scene": {"label": "monster"},
                       "system_info": {"system": "Windows"},
@@ -71,15 +76,18 @@ def registro(i, creado, gpu="NVIDIA GeForce RTX 4060"):
 
 def archivo(n, inicio=datetime(2022, 3, 1, tzinfo=timezone.utc)):
     # Como el snapshot real: del más viejo al más nuevo, más un registro de esquema viejo.
+    """Funcion auxiliar (doble o utilidad de prueba): archivo."""
     filas = [registro(i, (inicio + timedelta(days=i)).isoformat()) for i in range(n)]
     return filas + [{"schema_version": "v3", "id": "x"}]
 
 
 def ids(seleccion):
+    """Funcion auxiliar (doble o utilidad de prueba): ids."""
     return [int(d["id"][-12:]) for d in seleccion]
 
 
 def test_primera_tanda_trae_lo_mas_reciente_no_lo_mas_viejo():
+    """Prueba: primera tanda trae lo mas reciente no lo mas viejo."""
     seleccion, estado, conteos = seleccionar_opendata(archivo(10), {}, limite=3)
     assert ids(seleccion) == [9, 8, 7]                      # antes: [0, 1, 2], marzo de 2022
     assert conteos["esquema_no_soportado"] == 1 and estado["completo_hacia_atras"] is False
@@ -87,6 +95,7 @@ def test_primera_tanda_trae_lo_mas_reciente_no_lo_mas_viejo():
 
 
 def test_tandas_siguientes_traen_lo_nuevo_y_siguen_hacia_atras_sin_huecos():
+    """Prueba: tandas siguientes traen lo nuevo y siguen hacia atras sin huecos."""
     _, estado, _ = seleccionar_opendata(archivo(10), {}, limite=3)          # 9, 8, 7
     seleccion, estado, conteos = seleccionar_opendata(archivo(12), estado, limite=4)
     assert ids(seleccion) == [10, 11, 6, 5]                 # lo nuevo primero, luego hacia atrás
@@ -101,6 +110,7 @@ def test_tandas_siguientes_traen_lo_nuevo_y_siguen_hacia_atras_sin_huecos():
 
 
 def test_registros_con_la_misma_fecha_en_el_borde_no_se_pierden():
+    """Prueba: registros con la misma fecha en el borde no se pierden."""
     misma = "2026-01-01T00:00:00+00:00"
     filas = [registro(i, misma) for i in range(5)]
     vistos = set()
@@ -112,23 +122,30 @@ def test_registros_con_la_misma_fecha_en_el_borde_no_se_pierden():
 
 
 class LagoMemoria:
+    """Clase auxiliar (doble o utilidad de prueba): LagoMemoria."""
     def __init__(self):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.archivos, self.json = {}, {}
 
     def subir_jsonl_gz(self, ruta, registros, **_):
+        """Funcion auxiliar (doble o utilidad de prueba): subir jsonl gz."""
         self.archivos[ruta] = list(registros)
 
     def leer_jsonl_gz(self, ruta):
+        """Funcion auxiliar (doble o utilidad de prueba): leer jsonl gz."""
         return self.archivos[ruta]
 
     def leer_json(self, ruta, por_omision=None):
+        """Funcion auxiliar (doble o utilidad de prueba): leer json."""
         return self.json.get(ruta, por_omision)
 
     def escribir_json(self, ruta, datos):
+        """Funcion auxiliar (doble o utilidad de prueba): escribir json."""
         self.json[ruta] = datos
 
 
 def test_captura_incremental_guarda_el_estado_al_final(tmp_path):
+    """Prueba: captura incremental guarda el estado al final."""
     lago = LagoMemoria()
     informe = capturar_incremental(archivo(6), lago, tmp_path, limite=4)
     assert informe["conteos"]["registros_validos"] == 4 and informe["tramo"]["completo_hacia_atras"] is False
@@ -142,6 +159,7 @@ def test_captura_incremental_guarda_el_estado_al_final(tmp_path):
 
 
 def test_el_cubo_agrupa_el_render_por_nivel(tmp_path):
+    """Prueba: el cubo agrupa el render por nivel."""
     from g7b_almacen.cubo import construir
 
     lago = LagoMemoria()
@@ -169,6 +187,7 @@ Short description of error: el viewport parpadea al entrar a modo edición.
 
 
 def test_plantilla_de_reporte_a_campos_estructurados():
+    """Prueba: plantilla de reporte a campos estructurados."""
     s = sistema_de_reporte(PLANTILLA)
     assert (s["version_rota"], s["version_funcionaba"], s["opengl"]) == ("4.2.0", "3.6.5", 4.6)
     assert s["hardware"]["gpus"][0]["clase"] == "integrada" and s["hardware"]["nivel"] == "N2"
@@ -185,6 +204,7 @@ AHORA = datetime(2026, 11, 17, 12, tzinfo=timezone.utc)
 
 
 def reporte(n, actualizado, cuerpo=PLANTILLA, pr=False):
+    """Funcion auxiliar (doble o utilidad de prueba): reporte."""
     return {"number": n, "title": f"Falla {n}", "html_url": f"https://projects.blender.org/blender/blender/issues/{n}",
             "created_at": "2026-11-01T00:00:00Z", "updated_at": actualizado, "state": "open",
             "labels": [{"name": "Type/Report"}, {"name": "Module/Viewport & EEVEE"}], "comments": 2,
@@ -196,6 +216,7 @@ def servidor(por_ventana, vistas, lleno=False):
     from urllib.parse import parse_qs, urlparse
 
     def obtener(url, _cabeceras):
+        """Funcion auxiliar (doble o utilidad de prueba): obtener."""
         q = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
         vistas.append(q)
         if lleno:
@@ -207,6 +228,7 @@ def servidor(por_ventana, vistas, lleno=False):
 
 
 def test_sensor_de_reportes_avanza_por_ventanas_de_tiempo():
+    """Prueba: sensor de reportes avanza por ventanas de tiempo."""
     vistas = []
     por_ventana = {"2026-11-15T12:00:00Z": [reporte(1, "2026-11-15T13:00:00Z")],
                    "2026-11-16T12:00:00Z": [reporte(2, "2026-11-16T13:00:00Z", pr=True),
@@ -228,6 +250,7 @@ def test_sensor_de_reportes_avanza_por_ventanas_de_tiempo():
 
 
 def test_si_una_ventana_se_llena_no_avanza_y_la_parte_a_la_mitad():
+    """Prueba: si una ventana se llena no avanza y la parte a la mitad."""
     vistas = []
     salida, estado = sensor_gitea_issues(FUENTE, {}, servidor({}, vistas, lleno=True), ahora=AHORA)
     assert len(vistas) == 6                                                 # nunca más que el tope
@@ -238,6 +261,7 @@ def test_si_una_ventana_se_llena_no_avanza_y_la_parte_a_la_mitad():
 # --- Separación de responsabilidades -------------------------------------------------------------
 
 def base(**cambios):
+    """Funcion auxiliar (doble o utilidad de prueba): base."""
     f = {"id": "x", "nombre": "x", "tipo": "mediciones", "licencia": "CC0-1.0", "licencia_verificada": True,
          "modo": "agregados", "preguntas": ["P1"], "sensor": {"tipo": "externo"}, "extractor": "telemetria",
          "colector": "blender_open_data", "frecuencia_horas": 168, "dominios": [], "activa": True,
@@ -253,11 +277,13 @@ def base(**cambios):
     ({"extractor": "descarga"}, "la telemetría la trae el radar"),
 ])
 def test_el_catalogo_obliga_la_separacion(cambios, error):
+    """Prueba: el catalogo obliga la separacion."""
     errores = cat.validar({"fuentes": [base(**cambios)]})
     assert any(error in e for e in errores), errores
 
 
 def test_catalogo_real_respeta_la_separacion():
+    """Prueba: catalogo real respeta la separacion."""
     catalogo = cat.cargar()
     for f in catalogo["fuentes"]:
         if f["extractor"] == "zyte":
@@ -267,6 +293,7 @@ def test_catalogo_real_respeta_la_separacion():
 
 
 def test_geodar_telemetria_aisla_fallas_y_salud_las_ve(monkeypatch, tmp_path):
+    """Prueba: geodar telemetria aisla fallas y salud las ve."""
     import geodar.__main__ as g
 
     lago = LagoMemoria()
@@ -283,6 +310,7 @@ def test_geodar_telemetria_aisla_fallas_y_salud_las_ve(monkeypatch, tmp_path):
 
 
 def test_mapa_dice_quien_hace_que():
+    """Prueba: mapa dice quien hace que."""
     import geodar.__main__ as g
 
     texto = g.mapa_markdown(cat.cargar(), hoy="2026-11-17")
@@ -291,12 +319,14 @@ def test_mapa_dice_quien_hace_que():
 
 
 def test_colector_de_open_data_crea_su_carpeta_y_lee_el_zip(tmp_path, monkeypatch):
+    """Prueba: colector de open data crea su carpeta y lee el zip."""
     import zipfile
 
     import geodar.__main__ as g
     from g7b_telemetria import capturar as cap
 
     def descargar(destino):  # como la descarga real, escribe dentro de la carpeta de salida
+        """Funcion auxiliar (doble o utilidad de prueba): descargar."""
         with zipfile.ZipFile(destino, "w") as z:
             z.writestr("LICENSE.txt", "CC0 1.0 Universal")
             z.writestr("data.jsonl", "\n".join(json.dumps(r) for r in archivo(4)) + "\n")

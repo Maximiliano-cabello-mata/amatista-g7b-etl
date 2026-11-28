@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Relevo del ciclo: espera la siguiente hora programada y lanza ciclo.yml (GitHub atrasa los schedule).
 # Relevo del ciclo G7B: espera a la siguiente hora del ciclo y lo lanza.
 #
 # Por qué existe: GitHub atrasa o se salta los horarios (schedule) de este repositorio. El 16 de

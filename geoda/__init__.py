@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Paquete Geoda: kernel que adapta el trabajo 3D a cada equipo (contratos, niveles, perfiles, costos, planificador).
 """Geoda: el kernel que adapta el trabajo 3D a los recursos de cada equipo (cimientos, v0).
 
 Geoda no es un programa 3D ni un fork de Blender. Es la capa que, con datos medidos por G7B,

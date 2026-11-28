@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Genera un proyecto Power BI (.pbip/TMDL) que lee los CSV de teoria.py. Uso: pbip.py DESTINO DATOS [CARPETA].
 """Genera el proyecto de Power BI (.pbip, modelo en TMDL) que lee los CSV de teoria.py."""
 import json
 import shutil
@@ -10,6 +11,7 @@ T = '\t'
 
 
 def tag():
+    """UUID nuevo para lineageTag."""
     return str(uuid.uuid4())
 
 
@@ -102,10 +104,12 @@ RETURN
 
 
 def indentar(texto, n):
+    """Indenta un texto con n tabuladores."""
     return '\n'.join((T * n + linea) if linea.strip() else '' for linea in texto.splitlines())
 
 
 def fuente_m(archivo, columnas):
+    """Consulta Power Query (M) que lee un CSV con tipos."""
     tipos = ', '.join(f'{{"{c}", {m}}}' for c, _, m in columnas)
     return f'''let
     Origen = Csv.Document(File.Contents(CarpetaDatos & "{archivo}"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
@@ -116,6 +120,7 @@ in
 
 
 def tabla_tmdl(nombre, archivo, columnas, oculta):
+    """Definicion TMDL de una tabla de datos."""
     lineas = [f'table {nombre}', f'{T}lineageTag: {tag()}', '']
     if oculta:
         lineas[1:1] = [f'{T}isHidden']
@@ -131,6 +136,7 @@ def tabla_tmdl(nombre, archivo, columnas, oculta):
 
 
 def tabla_medidas():
+    """Definicion TMDL de la tabla de medidas DAX."""
     lineas = ['table Teoria', f'{T}lineageTag: {tag()}', '']
     for nombre, formato, dax in MEDIDAS:
         lineas += [f"{T}measure '{nombre}' = ```", indentar(dax, 3), f'{T*3}```']
@@ -146,10 +152,13 @@ def tabla_medidas():
 
 
 def main():
+    """Escribe el proyecto completo en DESTINO."""
     destino = Path(sys.argv[1])
     datos = Path(sys.argv[2])
     carpeta_por_omision = sys.argv[3] if len(sys.argv) > 3 else 'C:\\TeoriaG7B\\datos\\'
     if destino.exists():
+        # [REVISION-SEGURIDAD] shutil.rmtree(destino) borra la carpeta de destino sin confirmar: un argumento equivocado
+        # elimina datos. Exigir carpeta vacia o un marcador del proyecto.
         shutil.rmtree(destino)
     modelo = destino / f'{NOMBRE}.SemanticModel'
     defin = modelo / 'definition'

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Estandar g7b.hardware/1: normaliza GPU/CPU con fuentes/hardware.yml y asigna nivel N0-N4 con las reglas de Geoda.
 """Estándar de hardware de G7B (g7b.hardware/1): un mismo formato de equipo para todas las fuentes.
 
 Cada fuente de telemetría nombra los dispositivos a su manera: «NVIDIA GeForce RTX 3060 Laptop GPU»,
@@ -23,12 +24,14 @@ BACKENDS_GPU = {"OPTIX", "CUDA", "HIP", "METAL", "ONEAPI", "OPENCL"}
 
 @lru_cache(maxsize=1)
 def tabla(ruta=RUTA):
+    """Carga y compila (con cache) las reglas de fuentes/hardware.yml."""
     with open(ruta, encoding="utf-8") as archivo:
         datos = yaml.safe_load(archivo)
     for tipo in ("gpus", "cpus"):
         for regla in datos.get(tipo, []):
             regla["_re"] = re.compile(regla["patron"], re.I)
             if tipo == "gpus" and regla.get("clase") not in CLASES:
+                # [REVISION-BUG] (baja) El mensaje muestra RUTA aunque se haya pasado otra ruta.
                 raise ValueError(f"clase desconocida en {RUTA}: {regla}")
     return datos
 
@@ -53,6 +56,7 @@ def gpu(nombre):
 
 
 def cpu(nombre):
+    """Nombre de CPU -> {nombre, fabricante, familia}."""
     limpio = limpiar(nombre)
     for regla in tabla()["cpus"]:
         if regla["_re"].search(limpio):

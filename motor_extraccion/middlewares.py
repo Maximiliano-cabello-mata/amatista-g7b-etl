@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] [REVISION-MUERTO] Plantilla de 'scrapy startproject': ninguna de estas clases esta activada en settings.py
+# (no hay SPIDER_MIDDLEWARES ni DOWNLOADER_MIDDLEWARES). Candidato a borrar.
 # Define here the models for your spider middleware
 #
 # See documentation in:
@@ -6,6 +8,7 @@
 from scrapy import signals
 
 # useful for handling different item types with a single interface
+# [REVISION-MUERTO] ItemAdapter importado y no usado.
 from itemadapter import ItemAdapter
 
 
@@ -14,9 +17,11 @@ class MotorExtraccionSpiderMiddleware:
     # scrapy acts as if the spider middleware does not modify the
     # passed objects.
 
+    """Clase auxiliar (plantilla de Scrapy sin uso): MotorExtraccionSpiderMiddleware."""
     @classmethod
     def from_crawler(cls, crawler):
         # This method is used by Scrapy to create your spiders.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): from crawler."""
         s = cls()
         crawler.signals.connect(s.spider_opened, signal=signals.spider_opened)
         return s
@@ -26,6 +31,7 @@ class MotorExtraccionSpiderMiddleware:
         # middleware and into the spider.
 
         # Should return None or raise an exception.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process spider input."""
         return None
 
     def process_spider_output(self, response, result, spider):
@@ -33,6 +39,7 @@ class MotorExtraccionSpiderMiddleware:
         # it has processed the response.
 
         # Must return an iterable of Request, or item objects.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process spider output."""
         for i in result:
             yield i
 
@@ -41,15 +48,18 @@ class MotorExtraccionSpiderMiddleware:
         # (from other spider middleware) raises an exception.
 
         # Should return either None or an iterable of Request or item objects.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process spider exception."""
         pass
 
     async def process_start(self, start):
         # Called with an async iterator over the spider start() method or the
         # matching method of an earlier spider middleware.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process start."""
         async for item_or_request in start:
             yield item_or_request
 
     def spider_opened(self, spider):
+        """Funcion auxiliar (plantilla de Scrapy sin uso): spider opened."""
         spider.logger.info("Spider opened: %s" % spider.name)
 
 
@@ -58,9 +68,11 @@ class MotorExtraccionDownloaderMiddleware:
     # scrapy acts as if the downloader middleware does not modify the
     # passed objects.
 
+    """Clase auxiliar (plantilla de Scrapy sin uso): MotorExtraccionDownloaderMiddleware."""
     @classmethod
     def from_crawler(cls, crawler):
         # This method is used by Scrapy to create your spiders.
+        """Funcion auxiliar (plantilla de Scrapy sin uso): from crawler."""
         s = cls()
         crawler.signals.connect(s.spider_opened, signal=signals.spider_opened)
         return s
@@ -75,6 +87,7 @@ class MotorExtraccionDownloaderMiddleware:
         # - or return a Request object
         # - or raise IgnoreRequest: process_exception() methods of
         #   installed downloader middleware will be called
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process request."""
         return None
 
     def process_response(self, request, response, spider):
@@ -84,6 +97,7 @@ class MotorExtraccionDownloaderMiddleware:
         # - return a Response object
         # - return a Request object
         # - or raise IgnoreRequest
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process response."""
         return response
 
     def process_exception(self, request, exception, spider):
@@ -94,7 +108,9 @@ class MotorExtraccionDownloaderMiddleware:
         # - return None: continue processing this exception
         # - return a Response object: stops process_exception() chain
         # - return a Request object: stops process_exception() chain
+        """Funcion auxiliar (plantilla de Scrapy sin uso): process exception."""
         pass
 
     def spider_opened(self, spider):
+        """Funcion auxiliar (plantilla de Scrapy sin uso): spider opened."""
         spider.logger.info("Spider opened: %s" % spider.name)

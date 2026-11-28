@@ -12,6 +12,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 
 def test_catalogo_cubre_pack_y_no_inventa_conexiones():
+    """Prueba: catalogo cubre pack y no inventa conexiones."""
     datos = json.loads((RAIZ / "infra/ofertas/catalogo.json").read_text())
     assert len(datos["ofertas"]) >= 80
     assert validar(datos) == []
@@ -20,12 +21,14 @@ def test_catalogo_cubre_pack_y_no_inventa_conexiones():
 
 
 def test_catalogo_no_permite_falsa_conexion():
+    """Prueba: catalogo no permite falsa conexion."""
     datos = json.loads((RAIZ / "infra/ofertas/catalogo.json").read_text())
     datos["ofertas"][0]["conectado"] = True
     assert any("Conexión no comprobada" in x for x in validar(datos))
 
 
 def test_auditoria_usa_solo_url_sin_sas():
+    """Prueba: auditoria usa solo url sin sas."""
     assert validar_configuracion({
         "AZURE_STORAGE_ACCOUNT_URL": "https://g7blagoejemplo.blob.core.windows.net",
         "AZURE_CONTAINER_NAME": "lago",
@@ -40,11 +43,13 @@ def test_auditoria_usa_solo_url_sin_sas():
     {"AZURE_STORAGE_ACCOUNT_URL": "https://sitio-no-azure.invalid"},
 ])
 def test_auditoria_rechaza_urls_y_secretos(variables):
+    """Prueba: auditoria rechaza urls y secretos."""
     with pytest.raises(ValueError):
         validar_configuracion(variables)
 
 
 def test_auditoria_no_lee_cuerpos_de_blobs():
+    """Prueba: auditoria no lee cuerpos de blobs."""
     clase = MagicMock()
     clase.get_container_client.return_value.list_blobs.return_value = [
         type("Blob", (), {"name": "bronce/sonda/a.json", "size": 100})(),
@@ -61,6 +66,7 @@ def test_auditoria_no_lee_cuerpos_de_blobs():
 
 
 def test_bicep_despliegue_guardado_y_sin_acceso_publico():
+    """Prueba: bicep despliegue guardado y sin acceso publico."""
     bicep = (RAIZ / "infra/azure/g7b-control-privado.bicep").read_text()
     assert "provisionCompute bool = false" in bicep
     assert "triggerType: 'Manual'" in bicep

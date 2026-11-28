@@ -1,3 +1,4 @@
+REM [REVISION 2026-11-27] Lanzador Windows de la sonda de rendimiento (sin ventana o con 'ventana').
 @echo off
 rem Sonda de rendimiento de G7B en Windows.
 rem Uso: medir.bat            (sin ventana: edicion, animacion y render)

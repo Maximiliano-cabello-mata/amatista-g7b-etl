@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Contratos JSON de Geoda (huella, perfil, plan, operacion) y validacion sin datos personales.
 """Contratos de Geoda: lo que entra y sale, en JSON versionado. Sin datos personales.
 
     g7b.huella/1     el equipo, solo datos técnicos (FICHAS_TECNICAS 3.2)
@@ -27,6 +28,7 @@ CYCLES_DEDICADA = {"OPTIX", "CUDA", "HIP", "ONEAPI"}
 
 @dataclass
 class Gpu:
+    """GPU de una huella (nombre, tipo, VRAM)."""
     nombre: str
     tipo: str = "desconocida"          # integrada | dedicada | desconocida
     vram_gb: float | None = None
@@ -53,11 +55,13 @@ class Huella:
         return hashlib.sha256(base.encode("utf-8")).hexdigest()[:16]
 
     def como_dict(self):
+        """Serializa la huella con su contrato e id."""
         return {"contrato": HUELLA, "id": self.id(), **asdict(self)}
 
     @classmethod
     def desde_dict(cls, datos):
         """Lee un g7b.huella/1, o el «equipo» que escribe la sonda (g7b.medicion/1)."""
+        # [REVISION-SEGURIDAD] (baja) Solo se revisan claves de primer nivel: un dato personal anidado pasaria.
         prohibidos = PROHIBIDOS & set(datos)
         if prohibidos:
             raise ValueError(f"la huella trae datos que identifican a alguien: {sorted(prohibidos)}")
@@ -75,6 +79,7 @@ class Huella:
 
     @classmethod
     def _desde_sonda(cls, equipo):
+        """Construye la huella desde el bloque 'equipo' de la sonda."""
         gpus = []
         for d in equipo.get("gpu_cycles") or []:
             tipo = "dedicada" if d.get("tipo") in CYCLES_DEDICADA else "desconocida"

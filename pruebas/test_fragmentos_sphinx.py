@@ -23,11 +23,13 @@ HTML = """<article role="main"><section id="bevel">
 
 
 def extraer(html=HTML, version="4.5", **kwargs):
+    """Funcion auxiliar (doble o utilidad de prueba): extraer."""
     response = HtmlResponse(url=URL.replace("4.5", version), body=html.encode(), encoding="utf-8")
     return BlenderDocsSpider(**kwargs).extraer(response, version, "modeling/modifiers")
 
 
 def test_jerarquia_anclas_y_no_mezclar_apartados():
+    """Prueba: jerarquia anclas y no mezclar apartados."""
     doc = extraer()
     fragmentos = {f["ancla"]: f for f in doc["fragmentos"]}
     assert fragmentos["width"]["jerarquia"] == ["Bevel", "Options", "Width"]
@@ -41,6 +43,7 @@ def test_jerarquia_anclas_y_no_mezclar_apartados():
 
 
 def test_tablas_avisos_codigo_y_referencias():
+    """Prueba: tablas avisos codigo y referencias."""
     fragmentos = {f["ancla"]: f for f in extraer()["fragmentos"]}
     bloques = fragmentos["options"]["bloques"]
     assert bloques[0]["tipo"] == "aviso" and "Apply scale first." in bloques[0]["texto"]
@@ -52,6 +55,7 @@ def test_tablas_avisos_codigo_y_referencias():
 
 
 def test_ids_estables_versionados_y_huellas_sensibles():
+    """Prueba: ids estables versionados y huellas sensibles."""
     a, b = extraer(), extraer()
     c = extraer(HTML.replace("Apply scale first.", "Apply scale before bevel."))
     d = extraer(version="3.6")
@@ -63,6 +67,7 @@ def test_ids_estables_versionados_y_huellas_sensibles():
 
 
 def test_seleccion_exacta_sin_inventar_anclas():
+    """Prueba: seleccion exacta sin inventar anclas."""
     doc = extraer(anclas_objetivo=json.dumps(["width"]))
     assert [f["ancla"] for f in doc["fragmentos"]] == ["width"]
     assert extraer(anclas_objetivo='["inexistente"]') is None
@@ -74,6 +79,7 @@ def test_seleccion_exacta_sin_inventar_anclas():
 
 
 def test_codigo_solo_y_sphinx_antiguo():
+    """Prueba: codigo solo y sphinx antiguo."""
     html = """<div class="body"><div class="section" id="code"><h1>Code</h1>
     <pre>print('hello')</pre></div></div>"""
     doc = extraer(html)

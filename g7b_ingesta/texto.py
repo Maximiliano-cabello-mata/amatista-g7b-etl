@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Utilidades de texto del embudo: extraccion HTML/PDF, normalizacion, idioma, versiones de Blender y huellas (sha256/simhash).
 """Herramientas de texto del embudo: extraer, normalizar, idioma, versiones y huellas."""
 import hashlib
 import io
@@ -17,6 +18,7 @@ _VACIAS = {
 
 
 def sin_acentos(texto):
+    """Quita marcas diacriticas (NFD)."""
     return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
 
 
@@ -26,6 +28,7 @@ def normalizar(texto):
 
 
 def palabras(texto):
+    """Tokens alfanumericos (incluye acentos y guiones)."""
     return _PALABRA.findall(texto or "")
 
 
@@ -40,12 +43,14 @@ def extraer_html(html, url=None):
                                     favor_precision=True)
         if texto:
             return texto
+    # [REVISION-BUG] (baja) Excepcion de trafilatura tragada sin registro; cae al quitado de etiquetas por regex.
     except Exception:
         pass
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
 
 
 def extraer_pdf(datos, max_paginas=200):
+    """Texto de las primeras max_paginas paginas de un PDF (pypdf)."""
     from pypdf import PdfReader
 
     lector = PdfReader(io.BytesIO(datos))
@@ -53,6 +58,7 @@ def extraer_pdf(datos, max_paginas=200):
 
 
 def idioma(texto):
+    """'es', 'en', 'mixto' o 'desconocido' segun palabras vacias."""
     cuenta = {"es": 0, "en": 0}
     for p in palabras(normalizar(texto))[:2000]:
         for lengua, vacias in _VACIAS.items():
@@ -72,6 +78,7 @@ def versiones_blender(texto):
 
 
 def huella_exacta(texto):
+    """SHA-256 del texto normalizado."""
     return hashlib.sha256(normalizar(texto).encode("utf-8")).hexdigest()
 
 
@@ -88,4 +95,5 @@ def simhash(texto, bits=64):
 
 
 def distancia_hamming(a, b):
+    """Bits distintos entre dos simhash."""
     return bin(a ^ b).count("1")

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] CLI de Geoda: nivel, perfiles, decidir y operaciones.
 """Geoda desde la terminal.
 
     python -m geoda nivel --huella equipo.json            # N0..N4 con motivos y confianza
@@ -16,18 +17,21 @@ from .contratos import Huella
 
 
 def _leer(ruta):
+    """Lee una huella (o el 'equipo' de una medicion de la sonda)."""
     with open(ruta, encoding="utf-8") as archivo:
         datos = json.load(archivo)
     return datos.get("equipo", datos) if datos.get("contrato") == "g7b.medicion/1" else datos
 
 
 def _cubo(ruta):
+    """Abre el cubo DuckDB en solo lectura."""
     import duckdb
 
     return duckdb.connect(ruta, read_only=True)
 
 
 def _imprimir(datos, salida=None):
+    """Imprime JSON o lo escribe en un archivo."""
     texto = json.dumps(datos, ensure_ascii=False, indent=2)
     if salida:
         with open(salida, "w", encoding="utf-8") as archivo:
@@ -38,6 +42,7 @@ def _imprimir(datos, salida=None):
 
 
 def main(argv=None):
+    """Despacha el subcomando."""
     p = argparse.ArgumentParser(prog="geoda", description="Geoda: adapta el trabajo 3D a cada equipo.")
     sub = p.add_subparsers(dest="orden", required=True)
     n = sub.add_parser("nivel", help="clasificar un equipo (N0 a N4)")
@@ -59,6 +64,7 @@ def main(argv=None):
         _imprimir(niveles.clasificar(Huella.desde_dict(_leer(o.huella))).como_dict())
     elif o.orden == "perfiles":
         if o.cubo:
+            # [REVISION-BUG] (baja) Las conexiones DuckDB abiertas aqui y en la linea 73 no se cierran explicitamente.
             con = _cubo(o.cubo)
             mediciones, sin_nivel = perfiles.leer_cubo(con)
             documento = perfiles.generar(mediciones, sin_nivel, cubo_version=o.cubo)

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Comprueba que las unidades del cubo coinciden con las publicadas por cada productor.
 """Comprueba las unidades que declaran los productores de g7b.telemetria/1."""
 import argparse
 import json
@@ -23,6 +24,7 @@ UNIDADES = {
 
 
 def revisar(ruta):
+    """Agrupa mediciones por fuente/metrica/unidad y clasifica conformes, incompatibles y sin regla."""
     with duckdb.connect(str(ruta), read_only=True) as con:
         grupos = con.execute("""
             SELECT fuente, metrica, unidad, count(*)

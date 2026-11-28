@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Lectura de objects.inv de Sphinx (v2) y filtro de paginas por seccion.
 """El inventario de Sphinx (objects.inv): la lista oficial de páginas de un manual.
 
 Sphinx publica `objects.inv` junto a cada manual para que otros proyectos enlacen sus páginas

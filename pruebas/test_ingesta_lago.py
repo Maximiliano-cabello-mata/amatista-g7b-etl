@@ -39,6 +39,7 @@ RESPUESTAS = {"items": [{
 
 
 def obtener_falso(url, _cabeceras):
+    """Funcion auxiliar (doble o utilidad de prueba): obtener falso."""
     if "arxiv" in url:
         return Respuesta(200, {"etag": "a1"}, ATOM)
     if "/answers" in url:
@@ -52,17 +53,23 @@ def obtener_falso(url, _cabeceras):
 
 
 class ZyteFalso:
+    """Clase auxiliar (doble o utilidad de prueba): ZyteFalso."""
     def __init__(self):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.lanzados = []
 
     def get_project(self, _id):
+        """Funcion auxiliar (doble o utilidad de prueba): get project."""
         lanzados = self.lanzados
 
         class Jobs:
+            """Clase auxiliar (doble o utilidad de prueba): Jobs."""
             def iter(self, **_):
+                """Funcion auxiliar (doble o utilidad de prueba): iter."""
                 return []
 
             def run(self, arana, job_args):
+                """Funcion auxiliar (doble o utilidad de prueba): run."""
                 lanzados.append((arana, job_args))
                 return type("Trabajo", (), {"key": f"883618/2/{len(lanzados)}"})()
 
@@ -71,6 +78,7 @@ class ZyteFalso:
 
 @pytest.fixture
 def lago():
+    """Funcion auxiliar (doble o utilidad de prueba): lago."""
     from azure.storage.blob import BlobServiceClient
 
     from g7b_lago import Lago
@@ -81,6 +89,7 @@ def lago():
 
 
 def test_cadena_completa(lago):
+    """Prueba: cadena completa."""
     from g7b_ingesta.procesar import CONTEOS, procesar
     from g7b_ingesta.vigilar import ESTADO, vigilar
 
@@ -122,6 +131,7 @@ def test_cadena_completa(lago):
 
 
 def test_publicar_aceptados_en_mongo(lago):
+    """Prueba: publicar aceptados en mongo."""
     import mongomock
 
     from g7b_ingesta.procesar import procesar
@@ -143,15 +153,19 @@ def test_publicar_aceptados_en_mongo(lago):
 
 
 def test_publicar_se_detiene_al_limite(lago):
+    """Prueba: publicar se detiene al limite."""
     from g7b_ingesta.publicar import publicar
 
     class BaseLlena(dict):
+        """Clase auxiliar (doble o utilidad de prueba): BaseLlena."""
         def __missing__(self, nombre):
+            """Funcion auxiliar (doble o utilidad de prueba): missing."""
             import mongomock
 
             return mongomock.MongoClient()["x"][nombre]
 
         def command(self, _):
+            """Funcion auxiliar (doble o utilidad de prueba): command."""
             return {"dataSize": 450 * 1024 * 1024}
 
     lago.subir_jsonl_gz("bronce/x/2026-11-01/a.jsonl.gz", [{"a": 1}])

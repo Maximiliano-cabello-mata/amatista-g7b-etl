@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Captura limitada y auditable de la sonda y de Blender Open Data (incremental por tramos) a bronce/plata.
 """Captura limitada, auditable y repetible de sondas y Blender Open Data.
 
 Blender Open Data se recorre completo y por tandas, de lo más reciente hacia atrás
@@ -30,26 +31,31 @@ ESTADO_OPENDATA = 'control/telemetria/blender-open-data.json'
 
 
 def canon(dato):
+    """JSON canonico en bytes."""
     return json.dumps(dato, ensure_ascii=False, sort_keys=True, allow_nan=False).encode('utf-8')
 
 
 def huella(dato):
+    """SHA-256 del JSON canonico."""
     return hashlib.sha256(canon(dato)).hexdigest()
 
 
 def positivo(valor):
+    """Valida un numero finito > 0."""
     if isinstance(valor, bool) or not isinstance(valor, (float, int)) or not math.isfinite(valor) or valor <= 0:
         raise ValueError('valor numérico no positivo o no finito')
     return valor
 
 
 def texto(valor):
+    """Valida texto no vacio (<= 300)."""
     if not isinstance(valor, str) or not valor.strip() or len(valor) > 300:
         raise ValueError('texto requerido o demasiado largo')
     return valor
 
 
 def fecha(valor):
+    """Valida fecha ISO con zona y la devuelve normalizada."""
     f = datetime.fromisoformat(texto(valor).replace('Z', '+00:00'))
     if f.tzinfo is None:
         raise ValueError('fecha sin zona horaria')
@@ -57,6 +63,7 @@ def fecha(valor):
 
 
 def sonda(dato):
+    """Convierte una medicion de la sonda en filas g7b.telemetria/1."""
     if dato['contrato'] != 'g7b.medicion/1' or dato['sintetico'] is not False:
         raise ValueError('se requiere contrato de sonda y medición explícitamente real')
     base = {'fuente': 'sonda', 'fecha': fecha(dato['fecha']),
@@ -96,6 +103,7 @@ def sonda(dato):
 
 
 def opendata(dato):
+    """Convierte un benchmark v4 de Open Data en filas con su bloque de hardware."""
     if dato['schema_version'] != 'v4':
         raise ValueError('esquema histórico no compatible; no se convierte su puntuación')
     identificador = str(UUID(dato['id']))
@@ -123,6 +131,7 @@ def opendata(dato):
 
 
 def descargar(destino):
+    """Descarga el snapshot oficial con tope de tamano (archivo temporal .part)."""
     temporal = destino.with_suffix('.part')
     try:
         req = urllib.request.Request(URL, headers={'User-Agent': 'G7B/0.1 (research; Blender benchmarks)'})
@@ -138,6 +147,7 @@ def descargar(destino):
 
 
 def registros_zip(archivo):
+    """Genera los registros JSONL del ZIP tras comprobar tamanos y licencia CC0."""
     if archivo.stat().st_size > MAX_ARCHIVO: raise ValueError('archivo demasiado grande')
     with zipfile.ZipFile(archivo) as z:
         miembros = z.infolist()
@@ -158,6 +168,7 @@ def registros_zip(archivo):
 
 
 def _instante(dato):
+    """Fecha de creacion del benchmark como datetime."""
     return datetime.fromisoformat(fecha(dato['created_at']))
 
 
@@ -231,6 +242,7 @@ def seleccionar_opendata(registros, estado=None, limite=20000):
 
 
 def capturar(registros, fuente, salida, limite=1000, lago=None):
+    """Valida, deduplica y escribe mediciones; con lago, sube y verifica."""
     if fuente not in ('sonda', 'blender-open-data') or not 1 <= limite <= MAX_LIMITE:
         raise ValueError('fuente o límite inválido')
     salida.mkdir(parents=True, exist_ok=True)
@@ -312,6 +324,7 @@ def capturar_incremental(registros, lago, salida, limite=20000):
 
 
 def main():
+    """CLI de captura."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('fuente', choices=['sonda', 'blender-open-data'])
     p.add_argument('--entrada', type=Path, help='carpeta JSON de sonda o ZIP oficial descargado')

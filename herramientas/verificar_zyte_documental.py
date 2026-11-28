@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Relevo y prueba end-to-end en Zyte del codigo recien desplegado.
 """Relevo en el proyecto de scrapinghub.yml y prueba end-to-end del código recién desplegado."""
 import argparse
 import hashlib
@@ -18,10 +19,12 @@ TAG = "g7b-site-v41-piloto"
 
 
 def activos(proyecto):
+    """Trabajos pendientes o en ejecucion del proyecto."""
     return list(proyecto.jobs.iter(state=["pending", "running"], meta=["spider", "state"]))
 
 
 def comprobar_trabajos(proyecto, esperar):
+    """Espera hasta que no haya trabajos que se solapen."""
     fin = time.monotonic() + esperar
     while True:
         trabajos = activos(proyecto)
@@ -35,6 +38,7 @@ def comprobar_trabajos(proyecto, esperar):
 
 
 def ejecutar(proyecto):
+    """Lanza la prueba real y valida la evidencia clasificada."""
     remotas = proyecto.spiders.list()
     actual = next(s["version"] for s in remotas if s["id"] == "paginas")
     disponibles = {s["id"] for s in remotas if s.get("version") == actual}
@@ -113,6 +117,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fase", choices=["antes", "despues"])
     fase = parser.parse_args().fase
+    # [REVISION-SEGURIDAD] (baja) Id de proyecto Zyte fijo (883618).
     proyecto = ScrapinghubClient(os.environ["SHUB_APIKEY"]).get_project(883618)
     if fase == "antes":
         comprobar_trabajos(proyecto, 240)

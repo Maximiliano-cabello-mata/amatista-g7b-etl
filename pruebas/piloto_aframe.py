@@ -14,6 +14,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 
 def medir(biblioteca, salida):
+    """Funcion auxiliar (doble o utilidad de prueba): medir."""
     with TemporaryDirectory() as carpeta:
         raiz = Path(carpeta)
         shutil.copyfile(biblioteca, raiz / "aframe.js")

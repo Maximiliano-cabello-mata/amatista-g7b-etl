@@ -1,4 +1,5 @@
 #!/bin/sh
+# [REVISION 2026-11-27] Lanzador Linux/macOS de la sonda de rendimiento.
 # Sonda de rendimiento de G7B en Linux o macOS.
 # Uso: ./medir.sh            (sin ventana: edición, animación y render)
 #      ./medir.sh ventana    (abre Blender para medir también la vista 3D)
