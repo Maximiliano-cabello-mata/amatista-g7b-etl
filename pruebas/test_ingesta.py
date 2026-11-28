@@ -24,12 +24,14 @@ TEXTO_VALIOSO = (
 
 
 def doc(texto, url="https://blender.stackexchange.com/q/1", titulo="Slow viewport", **metadatos):
+    """Funcion auxiliar (doble o utilidad de prueba): doc."""
     return {"url": url, "titulo": titulo, "texto": texto, "metadatos": metadatos}
 
 
 # ---------------------------------------------------------------- catálogo
 
 def test_catalogo_real_es_valido():
+    """Prueba: catalogo real es valido."""
     catalogo = cat.cargar()
     ids = [f["id"] for f in cat.vigilables(catalogo)]
     assert "arxiv-cs-gr" in ids and "blender-stackexchange" in ids
@@ -38,12 +40,14 @@ def test_catalogo_real_es_valido():
 
 
 def test_catalogo_rechaza_licencia_mal_marcada():
+    """Prueba: catalogo rechaza licencia mal marcada."""
     malo = {"fuentes": [{**FUENTE_FORO, "nombre": "x", "tipo": "foro", "licencia": "por_confirmar",
                          "sensor": {"tipo": "atom", "url": "u"}, "extractor": "directo", "frecuencia_horas": 1}]}
     assert any("por confirmar" in e for e in cat.validar(malo))
 
 
 def test_catalogo_impide_texto_completo_con_derechos_reservados():
+    """Prueba: catalogo impide texto completo con derechos reservados."""
     malo = {"fuentes": [{**FUENTE_FORO, "nombre": "x", "tipo": "foro", "licencia": "derechos_reservados",
                          "sensor": {"tipo": "atom", "url": "u"}, "extractor": "directo", "frecuencia_horas": 1}]}
     assert any("derechos reservados" in e for e in cat.validar(malo))
@@ -52,6 +56,7 @@ def test_catalogo_impide_texto_completo_con_derechos_reservados():
 # ---------------------------------------------------------------- embudo
 
 def test_acepta_texto_especifico_y_relevante():
+    """Prueba: acepta texto especifico y relevante."""
     r = evaluar(doc(TEXTO_VALIOSO), FUENTE_FORO, TAXONOMIA, Indice())
     assert r.estado == ACEPTADO, r.motivos
     assert "P1" in r.preguntas
@@ -59,27 +64,32 @@ def test_acepta_texto_especifico_y_relevante():
 
 
 def test_rechaza_fuente_sin_licencia_confirmada():
+    """Prueba: rechaza fuente sin licencia confirmada."""
     r = evaluar(doc(TEXTO_VALIOSO), {**FUENTE_FORO, "licencia_verificada": False}, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "entrada")
 
 
 def test_rechaza_dominio_ajeno():
+    """Prueba: rechaza dominio ajeno."""
     r = evaluar(doc(TEXTO_VALIOSO, url="https://otro.com/x"), FUENTE_FORO, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "entrada")
 
 
 def test_rechaza_texto_corto():
+    """Prueba: rechaza texto corto."""
     r = evaluar(doc("Blender is slow, help."), FUENTE_FORO, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "calidad")
 
 
 def test_rechaza_menus_repetidos():
+    """Prueba: rechaza menus repetidos."""
     menu = "\n".join(["Home", "Docs", "Download", "Community", "About"] * 6) + "\n" + TEXTO_VALIOSO
     r = evaluar(doc(menu), FUENTE_FORO, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "calidad")
 
 
 def test_rechaza_duplicado_exacto_y_casi_duplicado():
+    """Prueba: rechaza duplicado exacto y casi duplicado."""
     indice = Indice()
     primero = evaluar(doc(TEXTO_VALIOSO), FUENTE_FORO, TAXONOMIA, indice)
     indice.agregar(primero.huella, primero.simhash)
@@ -90,6 +100,7 @@ def test_rechaza_duplicado_exacto_y_casi_duplicado():
 
 
 def test_rechaza_lo_que_no_responde_ninguna_pregunta():
+    """Prueba: rechaza lo que no responde ninguna pregunta."""
     receta = ("Mix the flour with two eggs and a cup of milk, then let the dough rest for an hour before "
               "baking it in the oven. Serve warm with butter and honey, or with fresh fruit on top. "
               "This is my grandmother's recipe and the family loves it on Sunday mornings with coffee.")
@@ -98,6 +109,7 @@ def test_rechaza_lo_que_no_responde_ninguna_pregunta():
 
 
 def test_rechaza_lo_generico():
+    """Prueba: rechaza lo generico."""
     generico = ("Performance matters a lot when you work with this program. Optimization is important and "
                 "a slow viewport is annoying. You should always try to optimize your scenes and think about "
                 "performance, because a fast workflow is a happy workflow. Performance is the key to success "
@@ -107,24 +119,28 @@ def test_rechaza_lo_generico():
 
 
 def test_version_vieja_va_a_revision():
+    """Prueba: version vieja va a revision."""
     viejo = TEXTO_VALIOSO.replace("Blender 4.2", "Blender 2.79")
     r = evaluar(doc(viejo), FUENTE_FORO, TAXONOMIA, Indice())
     assert r.estado == REVISION and any("2.80" in m for m in r.motivos)
 
 
 def test_votos_del_foro_suman_valor():
+    """Prueba: votos del foro suman valor."""
     sin = evaluar(doc(TEXTO_VALIOSO), FUENTE_FORO, TAXONOMIA, Indice())
     con = evaluar(doc(TEXTO_VALIOSO, puntaje_foro=15, respuesta_aceptada=True), FUENTE_FORO, TAXONOMIA, Indice())
     assert con.puntajes["valor"] == pytest.approx(sin.puntajes["valor"] + 1.5 + 1.0)
 
 
 def test_solo_metadatos_no_admite_texto_largo():
+    """Prueba: solo metadatos no admite texto largo."""
     fuente = {**FUENTE_FORO, "modo": "solo_metadatos"}
     r = evaluar(doc(TEXTO_VALIOSO * 5), fuente, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "entrada")
 
 
 def test_texto_utilidades():
+    """Prueba: texto utilidades."""
     assert tx.idioma("El modificador de la malla se aplica con el botón de la barra") == "es"
     assert tx.versiones_blender("Blender 2.79 and blender 4.2 LTS") == [(2, 79), (4, 2)]
     assert tx.distancia_hamming(tx.simhash(TEXTO_VALIOSO), tx.simhash(TEXTO_VALIOSO + " ok")) <= 3
@@ -143,6 +159,7 @@ ATOM = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_sensor_feed_solo_lo_nuevo():
+    """Prueba: sensor feed solo lo nuevo."""
     fuente = {"sensor": {"tipo": "atom", "url": "https://export.arxiv.org/api/query"}}
     salida, estado = sensor_feed(fuente, {}, lambda u, c: Respuesta(200, {"etag": "abc"}, ATOM))
     assert [r["titulo"] for r in salida["registros"]] == ["Fast LOD for meshes", "Neural denoising"]
@@ -154,6 +171,7 @@ def test_sensor_feed_solo_lo_nuevo():
 
 
 def test_sensor_pagina_detecta_cambio():
+    """Prueba: sensor pagina detecta cambio."""
     fuente = {"sensor": {"tipo": "pagina", "url": "https://docs.blender.org/manual/en/latest/"}}
     primera, estado = sensor_pagina(fuente, {}, lambda u, c: Respuesta(200, {}, b"<html>v1</html>"))
     igual, estado = sensor_pagina(fuente, estado, lambda u, c: Respuesta(200, {}, b"<html>v1</html>"))
@@ -162,7 +180,9 @@ def test_sensor_pagina_detecta_cambio():
 
 
 def test_sensor_sitemap():
+    """Prueba: sensor sitemap."""
     def mapa(fecha_b):
+        """Funcion auxiliar (doble o utilidad de prueba): mapa."""
         return (f'''<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
           <url><loc>https://d.org/a</loc><lastmod>2026-10-01</lastmod></url>
           <url><loc>https://d.org/b</loc><lastmod>{fecha_b}</lastmod></url></urlset>''').encode()
@@ -174,6 +194,7 @@ def test_sensor_sitemap():
 
 
 def test_sensor_stackexchange_con_mejor_respuesta():
+    """Prueba: sensor stackexchange con mejor respuesta."""
     preguntas = {"items": [{"question_id": 7, "link": "https://blender.stackexchange.com/q/7", "title": "Slow viewport",
                             "body": "<p>Help</p>", "score": 12, "tags": ["performance"], "creation_date": 1790000000,
                             "owner": {"display_name": "Luis"}}], "quota_remaining": 290}
@@ -182,6 +203,7 @@ def test_sensor_stackexchange_con_mejor_respuesta():
                              "owner": {"display_name": "Eva"}}]}
 
     def obtener(url, _c):
+        """Funcion auxiliar (doble o utilidad de prueba): obtener."""
         return Respuesta(200, {}, json.dumps(respuestas if "/answers" in url else preguntas).encode())
 
     fuente = {"sensor": {"tipo": "stackexchange", "sitio": "blender", "puntaje_minimo": 3}}
@@ -194,6 +216,7 @@ def test_sensor_stackexchange_con_mejor_respuesta():
 # ---------------------------------------------------------------- araña
 
 def test_arana_paginas_sigue_prefijo_y_respeta_modo():
+    """Prueba: arana paginas sigue prefijo y respeta modo."""
     from scrapy.http import HtmlResponse, Request
 
     from motor_extraccion.spiders.paginas import PaginasSpider
@@ -221,6 +244,7 @@ def test_arana_paginas_sigue_prefijo_y_respeta_modo():
 
 
 def test_arana_paginas_presupuesta_antes_de_descargar():
+    """Prueba: arana paginas presupuesta antes de descargar."""
     from unittest.mock import Mock
     from scrapy.http import HtmlResponse
     from motor_extraccion.spiders.paginas import PaginasSpider
@@ -236,12 +260,14 @@ def test_arana_paginas_presupuesta_antes_de_descargar():
 
 
 def test_rechaza_pagina_indice():
+    """Prueba: rechaza pagina indice."""
     indice = "Shader Nodes\n" + "\n".join(f"- Nodo de entrada {i}" for i in range(12)) + "\nVer también."
     r = evaluar(doc(indice + " " + TEXTO_VALIOSO[:0], titulo="Shader Nodes"), FUENTE_FORO, TAXONOMIA, Indice())
     assert (r.estado, r.etapa) == (RECHAZADO, "calidad") and "índice" in r.motivos[0]
 
 
 def test_pregunta_de_foro_sin_how_to_es_relevante():
+    """Prueba: pregunta de foro sin how to es relevante."""
     pregunta = ("How can I prevent some ugly tile effect when applying a material image? When I apply the image "
                 "texture to the material of my mesh, the UV map shows visible seams on every face of the object. "
                 "I tried scaling the texture coordinates but the tile effect is still there in the render.")
@@ -250,6 +276,7 @@ def test_pregunta_de_foro_sin_how_to_es_relevante():
 
 
 def test_documentacion_vale_sin_medidas():
+    """Prueba: documentacion vale sin medidas."""
     manual = {**FUENTE_FORO, "umbrales": {"valor_min": 0, "valor_revision": 0}, "dominios": ["docs.blender.org"]}
     texto = ("The Keymap editor lets you change the shortcuts of every operator. Each keymap item links a key "
              "and its modifiers to an operator, and you can add, remove or export keymaps. How do you change a "

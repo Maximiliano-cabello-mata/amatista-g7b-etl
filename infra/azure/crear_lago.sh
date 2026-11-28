@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Crea la cuenta de almacenamiento y el contenedor del lago, y genera la SAS AZURE_LAGO_URL.
 # Crea el lago de datos de G7B en Azure. Se corre en Azure Cloud Shell (Bash),
 # que ya trae la CLI de Azure y la sesión iniciada: portal.azure.com › icono >_ .
 #
@@ -83,6 +84,7 @@ az storage account management-policy create --account-name "$CUENTA" -g "$GRUPO"
   --policy @"$AQUI/politica_ciclo.json" -o none
 
 echo "== Firma de acceso (SAS) del contenedor: leer, agregar, crear, escribir y listar; sin borrar; vence en 1 año"
+# [REVISION-SEGURIDAD] SAS de 1 ano con permisos de escritura (racwl): conviene vencimiento corto y rotacion.
 EXPIRA="$(date -u -d '+1 year' '+%Y-%m-%dT%H:%MZ')"
 SAS="$(az storage container generate-sas -n "$CONTENEDOR" --account-name "$CUENTA" --account-key "$CLAVE" \
   --permissions racwl --expiry "$EXPIRA" --https-only -o tsv)"
@@ -90,6 +92,7 @@ SAS="$(az storage container generate-sas -n "$CONTENEDOR" --account-name "$CUENT
 echo
 echo "Listo. Guarda este valor como secreto AZURE_LAGO_URL (Doppler y GitHub). Vence el $EXPIRA."
 echo
+# [REVISION-SEGURIDAD] La SAS se imprime en la terminal (queda en el historial/scrollback de Cloud Shell).
 echo "AZURE_LAGO_URL=https://${CUENTA}.blob.core.windows.net/${CONTENEDOR}?${SAS}"
 echo
 echo "Siguiente: crear el presupuesto con avisos en el portal (infra/azure/LEEME.md, paso 4)."

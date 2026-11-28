@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Copia a bronce los resultados de trabajos terminados en Zyte Scrapy Cloud (una vez por trabajo).
 """Copia al lago (zona bronce) los resultados de los trabajos terminados en Zyte Scrapy Cloud.
 
 Zyte guarda los resultados 120 días; el lago los guarda para siempre y sin tocar.
@@ -18,14 +19,17 @@ from datetime import datetime, timezone
 from .lago import Lago, ruta_bronce
 
 CONTROL = "control/zyte_trabajos.json"
+# [REVISION-SEGURIDAD] (baja) Id de proyecto por omision duplicado de scrapinghub.yml.
 PROYECTO_POR_OMISION = "883618"
 
 
 def huella(registro):
+    """SHA-256 del registro serializado."""
     return hashlib.sha256(json.dumps(registro, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def _fecha_ms(ms):
+    """Milisegundos -> datetime UTC (ahora si no hay dato)."""
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc) if ms else datetime.now(timezone.utc)
 
 
@@ -36,6 +40,7 @@ def con_procedencia(registro, trabajo, arana, extraido):
 
 
 def copiar(cliente, proyecto_id, lago, simulacro=False, maximo=None, salida=print):
+    """Copia los trabajos pendientes y anota cada uno en control/zyte_trabajos.json."""
     control = lago.leer_json(CONTROL, por_omision={"copiados": {}})
     copiados = control["copiados"]
     proyecto = cliente.get_project(int(proyecto_id))
@@ -69,6 +74,7 @@ def copiar(cliente, proyecto_id, lago, simulacro=False, maximo=None, salida=prin
 
 
 def main(argv=None):
+    """CLI de zyte_a_lago."""
     p = argparse.ArgumentParser(prog="zyte_a_lago")
     p.add_argument("--simulacro", action="store_true", help="no copia nada, solo lista")
     p.add_argument("--maximo", type=int, help="cuántos trabajos copiar como máximo")

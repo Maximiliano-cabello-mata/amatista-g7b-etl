@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Carga y valida fuentes/catalogo.yml y fuentes/taxonomia.yml; filtros por destino, vigilancia y telemetria.
 """Catálogo de fuentes (fuentes/catalogo.yml) y taxonomía de preguntas (fuentes/taxonomia.yml)."""
 import os
 
@@ -41,10 +42,12 @@ REQUIERE_RESPETO = {"senales", "telemetria"}  # cifras: nunca texto completo aje
 
 
 def familia(f):
+    """Familia de datos de la fuente (F5 por omision)."""
     return f.get("familia", "F5")
 
 
 def destino(f):
+    """Destino de la fuente ('documentos' por omision)."""
     return f.get("destino", "documentos")
 
 
@@ -108,6 +111,7 @@ def validar(catalogo):
 
 
 def cargar(ruta=RUTA_CATALOGO):
+    """Lee y valida el catalogo; ValueError con todos los errores si es invalido."""
     with open(ruta, encoding="utf-8") as archivo:
         catalogo = yaml.safe_load(archivo)
     errores = validar(catalogo)
@@ -132,13 +136,16 @@ def de_telemetria(catalogo):
 
 
 def por_destino(catalogo, nombre):
+    """Fuentes con ese destino."""
     return [f for f in catalogo["fuentes"] if destino(f) == nombre]
 
 
 def por_id(catalogo):
+    """Mapa id -> fuente."""
     return {f["id"]: f for f in catalogo["fuentes"]}
 
 
 def cargar_taxonomia(ruta=RUTA_TAXONOMIA):
+    """Lee fuentes/taxonomia.yml."""
     with open(ruta, encoding="utf-8") as archivo:
         return yaml.safe_load(archivo)

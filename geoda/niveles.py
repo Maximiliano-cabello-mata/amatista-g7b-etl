@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Clasificacion de un equipo en N0-N4 con motivos y confianza (reglas FICHAS_TECNICAS 3.1).
 """Detectar: de la huella técnica al nivel del equipo (N0 a N4), con sus motivos.
 
 Reglas de FICHAS_TECNICAS 3.1 (iniciales; el cubo las corregirá):
@@ -21,15 +22,18 @@ SO_MOVILES = {"android", "ios", "ipados", "chromeos", "chrome os"}
 
 @dataclass
 class Clasificacion:
+    """Nivel, confianza y motivos."""
     nivel: str
     confianza: str                     # alta | media | baja
     motivos: list = field(default_factory=list)
 
     def como_dict(self):
+        """Serializa la clasificacion."""
         return {"nivel": self.nivel, "confianza": self.confianza, "motivos": list(self.motivos)}
 
 
 def _menor(*niveles):
+    """El nivel mas bajo de los dados."""
     return min(niveles, key=NIVELES.index)
 
 
@@ -63,6 +67,7 @@ def _por_gpu(h, motivos):
 
 
 def _por_ram(h, motivos):
+    """Nivel que permite la RAM y si el dato estaba."""
     if h.ram_gb is None:
         motivos.append("sin dato de RAM")
         return "N4", False

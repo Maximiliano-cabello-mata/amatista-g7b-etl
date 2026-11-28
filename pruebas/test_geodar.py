@@ -22,6 +22,7 @@ def responder(rutas):
     pedidas = []
 
     def obtener(url, _cabeceras=None):
+        """Funcion auxiliar (doble o utilidad de prueba): obtener."""
         pedidas.append(url)
         for clave, cuerpo in rutas.items():
             if clave in url:
@@ -47,6 +48,7 @@ TEMAS = {"topic_list": {"topics": [
 # ---------------------------------------------------------------- catálogo
 
 def test_catalogo_real_tiene_familia_y_destino_explicitos():
+    """Prueba: catalogo real tiene familia y destino explicitos."""
     catalogo = cat.cargar()
     for f in catalogo["fuentes"]:
         assert f.get("familia") in cat.FAMILIAS and f.get("destino") in cat.DESTINOS, f["id"]
@@ -57,6 +59,7 @@ def test_catalogo_real_tiene_familia_y_destino_explicitos():
 
 
 def test_catalogo_valida_destino_y_sensor():
+    """Prueba: catalogo valida destino y sensor."""
     base = {"id": "x", "nombre": "x", "tipo": "foro", "licencia": "CC0-1.0", "licencia_verificada": True,
             "modo": "texto_completo", "preguntas": ["P1"], "extractor": "directo", "frecuencia_horas": 1,
             "dominios": [], "activa": True}
@@ -69,6 +72,7 @@ def test_catalogo_valida_destino_y_sensor():
 # ---------------------------------------------------------------- sensores
 
 def test_discourse_solo_temas_nuevos_y_sin_fijados():
+    """Prueba: discourse solo temas nuevos y sin fijados."""
     obtener = responder({"latest.json": TEMAS})
     salida, estado = sensor_discourse(FORO, {}, obtener)
     assert [r["id"] for r in salida["registros"]] == ["7", "8"]
@@ -82,6 +86,7 @@ def test_discourse_solo_temas_nuevos_y_sin_fijados():
 
 
 def test_github_releases_con_licencia_y_sin_borradores(monkeypatch):
+    """Prueba: github releases con licencia y sin borradores."""
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     fuente = {"id": "h", "sensor": {"tipo": "github_releases", "repos": ["zeux/meshoptimizer", "otro/roto"]}}
     obtener = responder({
@@ -101,6 +106,7 @@ def test_github_releases_con_licencia_y_sin_borradores(monkeypatch):
 
 
 def test_json_api_diccionario_con_huella_sin_descargas():
+    """Prueba: json api diccionario con huella sin descargas."""
     fuente = {"id": "ph", "sensor": {"tipo": "json_api", "url": "https://api.polyhaven.com/assets?type=textures",
                                      "id": "@clave", "titulo": "name", "url_item": "https://polyhaven.com/a/{id}",
                                      "campos": ["name", "tags", "download_count"], "huella_sin": ["download_count"]}}
@@ -115,6 +121,7 @@ def test_json_api_diccionario_con_huella_sin_descargas():
 
 
 def test_json_api_lista_ruta_campo_url_y_solo_ids():
+    """Prueba: json api lista ruta campo url y solo ids."""
     lista = {"id": "a", "sensor": {"tipo": "json_api", "url": "https://ambientcg.com/api", "items": "foundAssets",
                                    "id": "assetId", "titulo": "displayName", "campo_url": "web"}}
     salida, _ = sensor_json_api(lista, {}, responder({"ambientcg": {"foundAssets": [
@@ -129,7 +136,9 @@ def test_json_api_lista_ruta_campo_url_y_solo_ids():
 
 
 def test_apis_oficiales_no_dependen_de_robots(monkeypatch):
+    """Prueba: apis oficiales no dependen de robots."""
     def no_leer(*_):
+        """Funcion auxiliar (doble o utilidad de prueba): no leer."""
         raise AssertionError("no debe leer robots.txt de una API oficial")
 
     monkeypatch.setattr(red.urllib.robotparser.RobotFileParser, "read", no_leer)
@@ -139,10 +148,12 @@ def test_apis_oficiales_no_dependen_de_robots(monkeypatch):
 # ---------------------------------------------------------------- de punta a punta
 
 def _catalogo(*ids):
+    """Funcion auxiliar (doble o utilidad de prueba): catalogo."""
     return {"fuentes": [f for f in cat.cargar()["fuentes"] if f["id"] in ids]}
 
 
 def test_radar_de_punta_a_punta_enruta_por_destino():
+    """Prueba: radar de punta a punta enruta por destino."""
     from g7b_ingesta.catalogar import CATALOGADOS, catalogar
     from g7b_ingesta.procesar import procesar
     from g7b_ingesta.senales import RESUMEN, al_panel, resumir
@@ -181,6 +192,7 @@ def test_radar_de_punta_a_punta_enruta_por_destino():
 
 
 def test_vigilar_olvida_el_error_cuando_la_fuente_vuelve():
+    """Prueba: vigilar olvida el error cuando la fuente vuelve."""
     from g7b_ingesta.vigilar import ESTADO, vigilar
 
     lago, catalogo = LagoMemoria(), _catalogo("blender-devtalk")
@@ -192,6 +204,7 @@ def test_vigilar_olvida_el_error_cuando_la_fuente_vuelve():
 
 
 def test_vigilar_omite_sin_error_lo_que_robots_no_permite():
+    """Prueba: vigilar omite sin error lo que robots no permite."""
     from g7b_ingesta.red import NO_PERMITIDO
     from g7b_ingesta.vigilar import ESTADO, vigilar
 
@@ -210,6 +223,7 @@ def test_vigilar_omite_sin_error_lo_que_robots_no_permite():
 # ---------------------------------------------------------------- la orden geodar
 
 def test_mapa_markdown_lista_todo_por_familia():
+    """Prueba: mapa markdown lista todo por familia."""
     from geodar.__main__ import mapa_markdown
 
     catalogo = cat.cargar()
@@ -219,6 +233,7 @@ def test_mapa_markdown_lista_todo_por_familia():
 
 
 def test_probar_no_escribe_y_reporta_errores():
+    """Prueba: probar no escribe y reporta errores."""
     from geodar.__main__ import probar
 
     resultados = probar(_catalogo("blender-artists", "blender-devtalk", "blender-open-data"),
@@ -232,6 +247,7 @@ def test_probar_no_escribe_y_reporta_errores():
 
 
 def test_salud_distingue_ok_atrasada_error_y_nunca():
+    """Prueba: salud distingue ok atrasada error y nunca."""
     from geodar.__main__ import salud
 
     catalogo = _catalogo("arxiv-cs-gr", "blender-stackexchange", "blender-artists", "godot-foro")
@@ -246,6 +262,7 @@ def test_salud_distingue_ok_atrasada_error_y_nunca():
 
 
 def test_ordenes_delegadas_salen_con_cero(monkeypatch):
+    """Prueba: ordenes delegadas salen con cero."""
     import geodar.__main__ as geodar
     from g7b_ingesta import procesar
 
@@ -254,6 +271,7 @@ def test_ordenes_delegadas_salen_con_cero(monkeypatch):
 
 
 def test_lago_memoria_jsonl_no_parte_separadores_unicode():
+    """Prueba: lago memoria jsonl no parte separadores unicode."""
     lago = LagoMemoria()
     registro = {"id": "so-u2028", "texto_html": "shader\u2028code\u2029here\x85fin"}
     lago.subir_jsonl_gz("bronce/stackoverflow-web3d/2026-11-25/x.jsonl.gz", [registro])

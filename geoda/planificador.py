@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Plan de ejecucion g7b.plan/1 para un equipo y una tarea, con acciones reversibles para Blender.
 """Decidir: el plan de ejecución para un equipo y una tarea (contrato g7b.plan/1).
 
 Primera versión (FICHAS_TECNICAS 2.3, "más simple"): elegir el perfil de ajustes para la escena
@@ -43,6 +44,7 @@ def acciones_blender(perfil):
 
 
 def _explicar(clasificacion, perfil):
+    """Explicacion en lenguaje llano del nivel y el perfil recomendado."""
     sugerencia = {"confiable": "medido en varios equipos como el tuyo",
                   "provisional": "medido, aún con pocas mediciones",
                   "base": "sugerido: todavía sin mediciones de equipos como el tuyo"}[perfil["estado"]]

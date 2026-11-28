@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Empaquetado para 'shub deploy' (Zyte): solo registra los settings de Scrapy.
 # Automatically created by: shub deploy
 
 from setuptools import setup, find_packages

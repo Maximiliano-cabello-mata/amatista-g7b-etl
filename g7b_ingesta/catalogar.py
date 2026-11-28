@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Bronce -> MongoDB (g7b_catalogo) para fuentes con destino 'catalogo'; solo metadatos, idempotente por huella.
 """Bronce → MongoDB para las fuentes de destino «catalogo» (texturas, HDRI, modelos, herramientas, extensiones).
 
     python -m g7b_ingesta.catalogar
@@ -25,6 +26,7 @@ LIMITE_MB = 400
 
 
 def a_ficha(registro, fuente):
+    """Convierte un registro de bronce en una ficha de catalogo con hash de contenido."""
     contenido = {k: v for k, v in registro.items() if k not in ("_g7b", "fuente")}
     huella = hashlib.sha256(json.dumps(contenido, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     return {
@@ -46,6 +48,7 @@ def a_ficha(registro, fuente):
 
 
 def catalogar(lago, base, catalogo, simulacro=False, limite_mb=LIMITE_MB, salida=print):
+    """Publica en MongoDB los archivos de bronce aun no catalogados; se detiene al limite de MB."""
     from .publicar import tamano_mb
 
     hechos = lago.leer_json(CATALOGADOS, por_omision={}) or {}
@@ -80,6 +83,7 @@ def catalogar(lago, base, catalogo, simulacro=False, limite_mb=LIMITE_MB, salida
 
 
 def main(argv=None):
+    """CLI de catalogar (requiere MONGO_URI)."""
     p = argparse.ArgumentParser(prog="catalogar")
     p.add_argument("--simulacro", action="store_true")
     o = p.parse_args(argv)

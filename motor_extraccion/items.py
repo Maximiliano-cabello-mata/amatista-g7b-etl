@@ -1,6 +1,8 @@
+# [REVISION 2026-11-27] Documentacion del esquema de documentos de manuales (solo texto descriptivo).
 """Esquema de los documentos de manuales (araña manual_sphinx). Solo documenta los campos:
 las arañas devuelven diccionarios con estos nombres."""
 
+# [REVISION-MUERTO] CAMPOS_DOCUMENTO_MANUAL no se usa en codigo (solo documenta).
 CAMPOS_DOCUMENTO_MANUAL = {
     "doc_id": "SHA-256 de la URL canónica",
     "fuente": "id del catálogo (fuentes/catalogo.yml)",

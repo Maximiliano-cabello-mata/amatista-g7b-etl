@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pruebas automaticas (pytest) de G7B; sin red ni servicios reales.
 from pathlib import Path
 import re
 
@@ -13,6 +14,7 @@ COMUNIDAD = ("writing-skills", "data-quality-frameworks", "scientific-critical-t
 
 @pytest.mark.parametrize("nombre", COMUNIDAD)
 def test_habilidad_descubrible_con_fuentes_y_referencias(nombre):
+    """Prueba: habilidad descubrible con fuentes y referencias."""
     archivo = RAIZ / ".agents/skills" / nombre / "SKILL.md"
     contenido = archivo.read_text(encoding="utf-8")
     assert contenido.startswith(f"---\nname: {nombre}\ndescription: ")
@@ -24,6 +26,7 @@ def test_habilidad_descubrible_con_fuentes_y_referencias(nombre):
 
 
 def test_contrato_unidades(tmp_path):
+    """Prueba: contrato unidades."""
     ruta = tmp_path / "cubo.duckdb"
     with duckdb.connect(str(ruta)) as con:
         con.execute("CREATE TABLE mediciones (fuente VARCHAR, metrica VARCHAR, unidad VARCHAR)")
@@ -45,6 +48,7 @@ def test_contrato_unidades(tmp_path):
 
 
 def test_archivo_inexistente(tmp_path):
+    """Prueba: archivo inexistente."""
     ruta = tmp_path / "ausente.duckdb"
     with pytest.raises(duckdb.Error):
         revisar(ruta)

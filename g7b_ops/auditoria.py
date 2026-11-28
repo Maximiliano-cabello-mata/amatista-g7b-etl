@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Diagnostico del lago en Azure Container Apps Jobs con identidad administrada: cuenta blobs y bytes por zona.
 """Diagnóstico G7B en Azure: únicamente metadatos, nunca contenido ni SAS.
 
 Se ejecuta dentro de Azure Container Apps Jobs con identidad administrada
@@ -14,6 +15,7 @@ ZONAS = ("bronce", "plata", "oro", "sintetico", "control", "tmp")
 
 
 def validar_configuracion(entorno):
+    """Valida la URL de la cuenta (sin SAS) y el contenedor; rechaza llaves en el entorno."""
     url = (entorno.get("AZURE_STORAGE_ACCOUNT_URL") or "").strip()
     contenedor = (entorno.get("AZURE_CONTAINER_NAME") or "lago").strip()
     parsed = urlsplit(url)
@@ -59,6 +61,7 @@ def auditar(cliente, contenedor, max_blobs=10000):
 
 
 def main():
+    """Punto de entrada del Job; imprime G7B_AZURE_DIAGNOSTICO. Codigo 2 si la configuracion es invalida."""
     try:
         url, contenedor = validar_configuracion(os.environ)
     except ValueError as exc:

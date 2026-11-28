@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Cloud Shell: revisa (por omision), aplica la imagen del worker o ejecuta el Job de diagnostico.
 # Cloud Shell: inspeccionar por defecto; --aplicar publica y configura, --ejecutar inicia.
 set -euo pipefail
 MODO="${1:---revisar}"

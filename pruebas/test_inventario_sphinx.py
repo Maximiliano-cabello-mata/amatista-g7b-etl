@@ -11,6 +11,7 @@ BASE = "https://docs.blender.org/manual/en/"
 
 
 def objects_inv(paginas, extra=()):
+    """Funcion auxiliar (doble o utilidad de prueba): objects inv."""
     cuerpo = "".join(f"{p.removesuffix('.html')} std:doc -1 {p} {p}\n" for p in paginas)
     cuerpo += "".join(extra)
     return (b"# Sphinx inventory version 2\n# Project: Blender 5.2 LTS Manual\n# Version: 5.2\n"
@@ -18,16 +19,19 @@ def objects_inv(paginas, extra=()):
 
 
 def html(texto, canonica="https://docs.blender.org/manual/en/latest/x.html"):
+    """Funcion auxiliar (doble o utilidad de prueba): html."""
     return (f"<html><head><link rel='canonical' href='{canonica}'/></head><body><article role='main'>"
             f"<h1>Título</h1><p>{texto}</p><a href='otra.html'>enlace</a></article></body></html>")
 
 
 def pagina(url, texto):
+    """Funcion auxiliar (doble o utilidad de prueba): pagina."""
     return HtmlResponse(url=url, body=html(texto).encode(), headers={"Content-Type": "text/html"},
                         request=Request(url))
 
 
 def test_leer_inventario_real_en_miniatura():
+    """Prueba: leer inventario real en miniatura."""
     datos = inv.leer(objects_inv(["render/cycles/index.html", "addons/index.html"],
                                  extra=["Max std:label -1 render/cycles/index.html#$ Max\n",
                                         "render/eevee/index std:doc -1 render/eevee/$ -\n"]))
@@ -38,12 +42,14 @@ def test_leer_inventario_real_en_miniatura():
 
 
 def test_huella_solo_cambia_con_la_estructura():
+    """Prueba: huella solo cambia con la estructura."""
     a = inv.leer(objects_inv(["a.html", "b.html"]))["huella"]
     assert a == inv.leer(objects_inv(["a.html", "b.html"]))["huella"]
     assert a != inv.leer(objects_inv(["a.html", "b.html", "c.html"]))["huella"]
 
 
 def test_filtrar_asigna_cada_pagina_a_una_sola_seccion():
+    """Prueba: filtrar asigna cada pagina a una sola seccion."""
     paginas = ["render/cycles/index.html", "render/cycles/baking.html", "render/eevee/index.html",
                "editors/preferences/system.html", "editors/preferences/input.html", "modeling/x.html"]
     secciones = ["render/index.html", "render/cycles/index.html", "editors/preferences/system.html"]
@@ -56,12 +62,14 @@ def test_filtrar_asigna_cada_pagina_a_una_sola_seccion():
 
 
 def _inventario(arana, version, paginas):
+    """Funcion auxiliar (doble o utilidad de prueba): inventario."""
     url = f"{BASE}{version}/objects.inv"
     return list(arana.parse_inventario(Response(url, body=objects_inv(paginas), request=Request(url)),
                                        version=version))
 
 
 def test_arana_pide_cada_pagina_del_inventario_una_vez_y_en_orden():
+    """Prueba: arana pide cada pagina del inventario una vez y en orden."""
     arana = BlenderDocsSpider(versiones=json.dumps(["5.2"]),
                               secciones=json.dumps(["render/cycles/index.html", "render/index.html"]))
     peticiones = _inventario(arana, "5.2", ["render/cycles/b.html", "render/cycles/a.html", "addons/x.html"])
@@ -76,6 +84,7 @@ def test_arana_pide_cada_pagina_del_inventario_una_vez_y_en_orden():
 
 
 def test_tope_por_version_no_deja_versiones_vacias():
+    """Prueba: tope por version no deja versiones vacias."""
     arana = BlenderDocsSpider(versiones=json.dumps(["5.2", "2.79"]), secciones=json.dumps([]), max_por_version="2")
     assert len(_inventario(arana, "5.2", [f"p{i}.html" for i in range(10)])) == 2
     assert len(_inventario(arana, "2.79", [f"p{i}.html" for i in range(10)])) == 2
@@ -83,6 +92,7 @@ def test_tope_por_version_no_deja_versiones_vacias():
 
 
 def test_misma_pagina_en_dos_rutas_sale_una_vez_con_su_alias():
+    """Prueba: misma pagina en dos rutas sale una vez con su alias."""
     arana = BlenderDocsSpider(versiones=json.dumps(["4.5"]), secciones=json.dumps([]))
     kw = {"version": "4.5", "seccion": "render", "prefijo": None}
     a = list(arana.parse_pagina(pagina(f"{BASE}4.5/render/eevee/gp.html", "Grease Pencil igual"), **kw))[0]
@@ -96,6 +106,7 @@ def test_misma_pagina_en_dos_rutas_sale_una_vez_con_su_alias():
 
 
 def test_sin_inventario_vuelve_a_seguir_enlaces():
+    """Prueba: sin inventario vuelve a seguir enlaces."""
     arana = BlenderDocsSpider(versiones=json.dumps(["2.79"]), secciones=json.dumps(["render/index.html"]))
     url = f"{BASE}2.79/objects.inv"
     peticiones = list(arana.parse_inventario(Response(url, body=b"<html>404</html>", request=Request(url)),
@@ -117,7 +128,9 @@ HOY = datetime(2026, 11, 16, 12, tzinfo=timezone.utc)
 
 
 def servidor(inventarios, vistos=None):
+    """Funcion auxiliar (doble o utilidad de prueba): servidor."""
     def obtener(url, cabeceras):
+        """Funcion auxiliar (doble o utilidad de prueba): obtener."""
         if vistos is not None:
             vistos.append((url, cabeceras))
         version = url.rsplit("/", 2)[1]
@@ -129,6 +142,7 @@ def servidor(inventarios, vistos=None):
 
 
 def test_sensor_sphinx_relanza_solo_la_version_que_cambio():
+    """Prueba: sensor sphinx relanza solo la version que cambio."""
     inventarios = {"5.2": ["a.html", "b.html"], "4.5": ["a.html"]}
     primera, estado = sensor_sphinx(FUENTE, {}, servidor(inventarios), ahora=HOY)
     assert primera["argumentos"] == {"versiones": ["5.2", "4.5"]} and "primera vez" in primera["nota"]
@@ -147,6 +161,7 @@ def test_sensor_sphinx_relanza_solo_la_version_que_cambio():
 
 
 def test_sensor_sphinx_falla_si_no_hay_inventario():
+    """Prueba: sensor sphinx falla si no hay inventario."""
     import pytest
 
     with pytest.raises(RuntimeError, match="HTTP 404"):
@@ -154,18 +169,24 @@ def test_sensor_sphinx_falla_si_no_hay_inventario():
 
 
 class ZyteConTrabajos:
+    """Clase auxiliar (doble o utilidad de prueba): ZyteConTrabajos."""
     def __init__(self, activos=()):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.activos, self.lanzados = list(activos), []
 
     def get_project(self, _id):
+        """Funcion auxiliar (doble o utilidad de prueba): get project."""
         zyte = self
 
         class Jobs:
+            """Clase auxiliar (doble o utilidad de prueba): Jobs."""
             def iter(self, state, meta):
+                """Funcion auxiliar (doble o utilidad de prueba): iter."""
                 assert state == ["pending", "running"]
                 return [{"key": k, "spider": a} for a, k in zyte.activos]
 
             def run(self, arana, job_args):
+                """Funcion auxiliar (doble o utilidad de prueba): run."""
                 zyte.lanzados.append((arana, job_args))
                 return type("Trabajo", (), {"key": f"883618/2/{len(zyte.lanzados)}"})()
 
@@ -173,26 +194,33 @@ class ZyteConTrabajos:
 
 
 class LagoMinimo:
+    """Clase auxiliar (doble o utilidad de prueba): LagoMinimo."""
     def __init__(self):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.json = {}
 
     def leer_json(self, ruta, por_omision=None):
+        """Funcion auxiliar (doble o utilidad de prueba): leer json."""
         return self.json.get(ruta, por_omision)
 
     def escribir_json(self, ruta, datos):
+        """Funcion auxiliar (doble o utilidad de prueba): escribir json."""
         self.json[ruta] = datos
 
     def subir_jsonl_gz(self, ruta, registros, **_):
+        """Funcion auxiliar (doble o utilidad de prueba): subir jsonl gz."""
         list(registros)
 
 
 def _catalogo():
+    """Funcion auxiliar (doble o utilidad de prueba): catalogo."""
     from g7b_ingesta import catalogo as cat
 
     return {"fuentes": [f for f in cat.cargar()["fuentes"] if f["id"] == "blender-manual"]}
 
 
 def test_vigilar_pasa_las_versiones_y_no_lanza_dos_recorridos():
+    """Prueba: vigilar pasa las versiones y no lanza dos recorridos."""
     from g7b_ingesta.vigilar import ESTADO, vigilar
 
     inventarios = {"5.2": ["a.html"], "4.5": ["a.html"], "3.6": ["a.html"]}
@@ -222,6 +250,7 @@ def test_vigilar_pasa_las_versiones_y_no_lanza_dos_recorridos():
 
 
 def test_el_embudo_anota_el_alias_sin_evaluar_texto():
+    """Prueba: el embudo anota el alias sin evaluar texto."""
     from g7b_ingesta import catalogo as cat
     from g7b_ingesta.embudo import Indice, evaluar
     from g7b_ingesta.procesar import a_documento

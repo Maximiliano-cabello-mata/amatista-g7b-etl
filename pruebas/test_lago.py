@@ -17,6 +17,7 @@ pytestmark = pytest.mark.skipif(not CONEXION, reason="sin Azurite (AZURE_PRUEBAS
 
 @pytest.fixture
 def lago():
+    """Funcion auxiliar (doble o utilidad de prueba): lago."""
     from azure.storage.blob import BlobServiceClient
 
     from g7b_lago import Lago
@@ -28,7 +29,9 @@ def lago():
 
 
 class TrabajoFalso:
+    """Clase auxiliar (doble o utilidad de prueba): TrabajoFalso."""
     def __init__(self, registros):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.items = type("Items", (), {"iter": lambda _self: iter(registros)})()
 
 
@@ -36,34 +39,41 @@ class ClienteZyteFalso:
     """Imita lo que usa zyte_a_lago de python-scrapinghub."""
 
     def __init__(self, trabajos):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.trabajos = trabajos  # clave -> (meta, registros)
 
     def get_project(self, _id):
+        """Funcion auxiliar (doble o utilidad de prueba): get project."""
         trabajos = self.trabajos
         return type("Proyecto", (), {"jobs": type("Jobs", (), {
             "iter": lambda _self, **_kw: iter([meta for meta, _ in trabajos.values()])})()})()
 
     def get_job(self, clave):
+        """Funcion auxiliar (doble o utilidad de prueba): get job."""
         return TrabajoFalso(self.trabajos[clave][1])
 
 
 def _trabajo(clave, registros, terminado=1793500000000):
+    """Funcion auxiliar (doble o utilidad de prueba): trabajo."""
     return clave, ({"key": clave, "spider": "blender_docs", "finished_time": terminado, "close_reason": "finished"},
                    registros)
 
 
 def test_bronce_no_se_sobrescribe(lago):
+    """Prueba: bronce no se sobrescribe."""
     assert lago.subir_bytes("bronce/x/2026-11-01/a.txt", b"uno")
     assert not lago.subir_bytes("bronce/x/2026-11-01/a.txt", b"dos", sobrescribir=True)
     assert lago.contenedor.download_blob("bronce/x/2026-11-01/a.txt").readall() == b"uno"
 
 
 def test_zona_obligatoria(lago):
+    """Prueba: zona obligatoria."""
     with pytest.raises(ValueError):
         lago.subir_bytes("cualquier/cosa.txt", b"x")
 
 
 def test_zyte_copia_una_vez_con_procedencia(lago):
+    """Prueba: zyte copia una vez con procedencia."""
     from g7b_lago.zyte_a_lago import CONTROL, copiar
 
     registros = [{"titulo": "Python API", "enlace": "https://docs.blender.org/a"},
@@ -83,6 +93,7 @@ def test_zyte_copia_una_vez_con_procedencia(lago):
 
 
 def test_zyte_simulacro_no_escribe(lago):
+    """Prueba: zyte simulacro no escribe."""
     from g7b_lago.zyte_a_lago import copiar
 
     cliente = ClienteZyteFalso(dict([_trabajo("883618/1/8", [{"a": 1}])]))
@@ -91,6 +102,7 @@ def test_zyte_simulacro_no_escribe(lago):
 
 
 def test_mediciones_reales_y_sinteticas(lago, tmp_path):
+    """Prueba: mediciones reales y sinteticas."""
     from g7b_lago.subir_mediciones import subir
 
     real = {"contrato": "g7b.medicion/1", "fecha": "2026-11-01T05:00:00+00:00", "sintetico": False,
@@ -108,6 +120,7 @@ def test_mediciones_reales_y_sinteticas(lago, tmp_path):
 
 
 def test_jsonl_gz_conserva_separadores_unicode_dentro_de_cadenas(lago):
+    """Prueba: jsonl gz conserva separadores unicode dentro de cadenas."""
     registro = {"id": "so-1", "texto_html": "<pre>a\u2028b\u2029c\x85d\x0be\x0cf</pre>"}
     lago.subir_jsonl_gz("bronce/stackoverflow-web3d/2026-11-25/prueba.jsonl.gz", [registro])
     assert lago.leer_jsonl_gz("bronce/stackoverflow-web3d/2026-11-25/prueba.jsonl.gz") == [registro]

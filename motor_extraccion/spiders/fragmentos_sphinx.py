@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Extrae fragmentos citables (por encabezado) de una pagina Sphinx sin inferir contenido.
 """Fragmentos citables de Sphinx; sin inferir pasos ni requisitos ausentes."""
 import hashlib
 import json
@@ -6,6 +7,7 @@ from urllib.parse import quote
 
 
 def _texto(nodo):
+    """Texto de un nodo sin los enlaces de encabezado."""
     return re.sub(r"\s+", " ", " ".join(nodo.xpath(
         ".//text()[not(ancestor::a[contains(@class, 'headerlink')])]"
     ))).strip()
@@ -23,6 +25,7 @@ def extraer_fragmentos(contenedor, response, fuente, programa, version, titulo):
     grupos.append(actual)
 
     def recorrer(nodo):
+        """Recorre el arbol y asigna bloques al encabezado vigente."""
         nonlocal actual
         etiqueta = nodo.tag
         if not isinstance(etiqueta, str):

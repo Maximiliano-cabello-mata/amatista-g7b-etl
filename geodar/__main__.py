@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] CLI Geodar Radar: mapa, probar, licencias, telemetria, salud y delegacion a g7b_ingesta.
 """Geodar Radar: una sola orden para los sensores de 3D en internet.
 
     python -m geodar mapa                         dónde están los sensores, qué miden y a dónde va cada cosa
@@ -38,6 +39,7 @@ ICONO_ESTADO = {"activa": "✅ activa", "inactiva": "⏸️ inactiva", "licencia
 
 
 def estado_de(fuente):
+    """Estado visible de una fuente (activa, inactiva, licencia, externa)."""
     if not fuente["licencia_verificada"]:
         return "licencia"
     if not fuente["activa"]:
@@ -64,6 +66,7 @@ def herramienta(fuente):
 
 
 def donde(fuente):
+    """Donde esta el sensor de la fuente (texto para el mapa)."""
     s = fuente["sensor"]
     if s.get("tipo") == "github_releases":
         return f"GitHub: {len(s.get('repos', []))} repos"
@@ -81,6 +84,7 @@ def donde(fuente):
 # ---------------------------------------------------------------- mapa
 
 def mapa(catalogo, estados=None):
+    """Filas del mapa de sensores."""
     filas = []
     for f in catalogo["fuentes"]:
         e = (estados or {}).get(f["id"], {})
@@ -96,6 +100,7 @@ def mapa(catalogo, estados=None):
 
 
 def mapa_markdown(catalogo, estados=None, hoy=None):
+    """Mapa de sensores en Markdown."""
     filas = mapa(catalogo, estados)
     hoy = hoy or datetime.now(timezone.utc).date().isoformat()
     cuenta = Counter(f["estado"] for f in filas)
@@ -207,6 +212,7 @@ def salud(catalogo, estados, ahora=None, telemetria=None):
 # ---------------------------------------------------------------- radar de telemetría
 
 def estado_telemetria(lago, id_fuente):
+    """Estado del radar de telemetria de una fuente."""
     return lago.leer_json(f"control/telemetria/{id_fuente}.json", por_omision={}) or {}
 
 
@@ -261,12 +267,14 @@ def telemetria(catalogo, lago, salida="captura/telemetria", limite=20000, solo=N
 # ---------------------------------------------------------------- orden
 
 def _lago():
+    """Lago desde el entorno."""
     from g7b_lago import Lago
 
     return Lago.desde_entorno()
 
 
 def main(argv=None):
+    """Despacha la orden; devuelve el codigo de salida."""
     argv = list(sys.argv[1:] if argv is None else argv)
     # Órdenes que ya existen en g7b_ingesta: se pasan tal cual, con sus propias opciones.
     delegadas = {"vigilar": "g7b_ingesta.vigilar", "procesar": "g7b_ingesta.procesar",

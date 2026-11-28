@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pruebas automaticas (pytest) de G7B; sin red ni servicios reales.
 import json
 import os
 from uuid import uuid4
@@ -10,6 +11,7 @@ from g7b_almacen.descargar import descargar
 
 
 def fila(i=1, **cambios):
+    """Funcion auxiliar (doble o utilidad de prueba): fila."""
     f = {'id': f'{i:064x}', 'huella_origen': 'a' * 64, 'contrato': 'g7b.telemetria/1',
          'sintetico': False, 'fuente': 'sonda', 'estado': 'aceptado', 'fecha': '2026-11-03T00:00:00Z',
          'version': '4.2.0', 'escena': 'ligera', 'perfil': 'ligero', 'sonda': '0.1.0',
@@ -20,6 +22,7 @@ def fila(i=1, **cambios):
 
 
 def test_estrella_dedup_calidad_y_versiones(tmp_path):
+    """Prueba: estrella dedup calidad y versiones."""
     a = fila()
     b = fila(2, estado='revision', motivos=['variacion'], variacion=.5, valor=100)
     c = fila(3, version='4.2.1', valor=4)
@@ -38,15 +41,18 @@ def test_estrella_dedup_calidad_y_versiones(tmp_path):
                                  {'estado': 'aceptado', 'variacion': .5}, {'fecha': '2026-01-01'},
                                  {'estado': 'inventado'}])
 def test_no_publicar_datos_invalidos(cambio):
+    """Prueba: no publicar datos invalidos."""
     with pytest.raises(ValueError): preparar([('x', fila(**cambio))])
 
 
 def test_conflicto_no_elige_un_valor():
+    """Prueba: conflicto no elige un valor."""
     with pytest.raises(ValueError): preparar([('a', fila()), ('b', fila(valor=2))])
     with pytest.raises(ValueError): preparar([])
 
 
 def test_unidades_y_escenas_separadas(tmp_path):
+    """Prueba: unidades y escenas separadas."""
     publico = fila(2, fuente='blender-open-data', estado='revision', motivos=['no_reproducido'],
                    dispositivos=['GPU'], backend='CUDA', so='Linux', licencia='CC0-1.0',
                    metrica='samples_per_minute', unidad='samples/min')
@@ -58,7 +64,9 @@ def test_unidades_y_escenas_separadas(tmp_path):
 
 
 class Lago:
+    """Clase auxiliar (doble o utilidad de prueba): Lago."""
     def __init__(self):
+        """Funcion auxiliar (doble o utilidad de prueba): init."""
         self.archivos = {ACTUAL: b'{"anterior": true}'}
         self.contenedor = self
         self.corromper = False
@@ -66,11 +74,13 @@ class Lago:
     def escribir_json(self, ruta, dato): self.archivos[ruta] = json.dumps(dato).encode()
     def leer_json(self, ruta): return json.loads(self.archivos[ruta])
     def download_blob(self, ruta):
+        """Funcion auxiliar (doble o utilidad de prueba): download blob."""
         contenido = b'corrupto' if self.corromper else self.archivos[ruta]
         return type('Blob', (), {'readall': lambda _: contenido})()
 
 
 def test_publicacion_no_promueve_si_falla_y_descarga_verifica(tmp_path):
+    """Prueba: publicacion no promueve si falla y descarga verifica."""
     local = tmp_path / 'construccion'
     informe = construir([('x', fila())], local)
     lago = Lago()
@@ -89,6 +99,7 @@ def test_publicacion_no_promueve_si_falla_y_descarga_verifica(tmp_path):
 
 @pytest.mark.skipif(not os.environ.get('AZURE_PRUEBAS_CONEXION'), reason='requiere Azurite')
 def test_cubo_azure_integracion(tmp_path):
+    """Prueba: cubo azure integracion."""
     from azure.storage.blob import BlobServiceClient
     from g7b_lago import Lago as LagoReal
     servicio = BlobServiceClient.from_connection_string(os.environ['AZURE_PRUEBAS_CONEXION'])

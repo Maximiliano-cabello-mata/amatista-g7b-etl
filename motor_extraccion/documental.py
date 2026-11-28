@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Modelo documental v3: senales por bloque (relacion, condicion, version, accion, observable) y decision.
 """Modelo documental v3. Señales observables por bloque y realimentación determinista por página."""
 import hashlib
 import json
@@ -19,16 +20,19 @@ VERSION = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
 
 
 def normal(texto):
+    """Texto en minusculas sin acentos y con espacios simples."""
     return " ".join("".join(c for c in unicodedata.normalize("NFKD", texto.casefold())
                             if not unicodedata.combining(c)).split())
 
 
 def huella(valor):
+    """SHA-256 de JSON compacto y ordenado."""
     datos = json.dumps(valor, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(datos.encode()).hexdigest()
 
 
 def decidir(bloque, frag, foro):
+    """Decision de un bloque (candidato, hipotesis, revision, descartado, navegacion) con destinos y senales."""
     texto = normal(bloque.get("texto", ""))
     titulo = normal(frag.get("titulo", ""))
     ajuste = TECNICO.search(texto) or TECNICO.search(titulo)
@@ -54,19 +58,24 @@ def decidir(bloque, frag, foro):
 
 
 class ModeloDocumental:
+    """Anota los bloques de un item y detecta referencias y conflictos entre paginas."""
     version_modelo = MODELO
     clasificar = staticmethod(decidir)
 
     @staticmethod
     def clave_referencia(item, frag, bloque, estado, original):
+        """Clave para detectar bloques repetidos (la original en v3)."""
         return original
 
     def __init__(self):
+        """Inicia memorias de bloques vistos y tablas, y el rendimiento."""
+        # [REVISION-OPTIMIZAR] self.vistos y self.tablas crecen sin limite durante todo el trabajo de la arana.
         self.vistos = {}
         self.tablas = {}
         self.rendimiento = 0.5
 
     def anotar(self, item, foro=False):
+        """Agrega item['documental'] con eventos y conteos."""
         eventos = []
         for frag in item.get("fragmentos", []):
             for pos, bloque in enumerate(frag["bloques"]):

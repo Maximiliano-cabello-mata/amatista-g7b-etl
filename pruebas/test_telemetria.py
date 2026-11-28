@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pruebas automaticas (pytest) de G7B; sin red ni servicios reales.
 import copy
 import json
 import zipfile
@@ -8,6 +9,7 @@ from g7b_telemetria.capturar import capturar, opendata, registros_zip, sonda
 
 
 def medicion():
+    """Funcion auxiliar (doble o utilidad de prueba): medicion."""
     return {'contrato': 'g7b.medicion/1', 'sintetico': False, 'sonda': '0.1.0',
             'fecha': '2026-11-03T00:00:00Z', 'blender': {'version': '4.2', 'sin_ventana': True},
             'escena': {'nombre': 'ligera'}, 'equipo': {'cpu': 'prueba'}, 'repeticiones': 3,
@@ -17,6 +19,7 @@ def medicion():
 
 
 def benchmark():
+    """Funcion auxiliar (doble o utilidad de prueba): benchmark."""
     return {'schema_version': 'v4', 'id': '00000000-0000-0000-0000-000000000001',
             'created_at': '2026-11-03T00:00:00Z', 'data': [{
                 'blender_version': {'version': '4.2'}, 'scene': {'label': 'monster'},
@@ -26,6 +29,7 @@ def benchmark():
 
 
 def test_variacion_se_recalcula():
+    """Prueba: variacion se recalcula."""
     d = medicion()
     assert sonda(d)[0]['estado'] == 'aceptado'
     d['resultados'][0].update(valores=[.5, 1.01, 2], variacion=0)
@@ -34,12 +38,14 @@ def test_variacion_se_recalcula():
 
 @pytest.mark.parametrize('valor', [float('nan'), float('inf'), -1, 0, True])
 def test_rechaza_valores_imposibles(valor):
+    """Prueba: rechaza valores imposibles."""
     d = benchmark()
     d['data'][0]['stats']['samples_per_minute'] = valor
     with pytest.raises(ValueError): opendata(d)
 
 
 def test_no_convierte_sinteticos_ni_medianas_inconsistentes():
+    """Prueba: no convierte sinteticos ni medianas inconsistentes."""
     d = medicion()
     d['sintetico'] = True
     with pytest.raises(ValueError): sonda(d)
@@ -49,6 +55,7 @@ def test_no_convierte_sinteticos_ni_medianas_inconsistentes():
 
 
 def test_fuente_publica_no_es_fps():
+    """Prueba: fuente publica no es fps."""
     fila = opendata(benchmark())[0]
     assert fila['unidad'] == 'samples/min'
     assert fila['estado'] == 'revision'
@@ -56,7 +63,9 @@ def test_fuente_publica_no_es_fps():
 
 
 def test_duplicados_reintentos_y_lectura_azure(tmp_path):
+    """Prueba: duplicados reintentos y lectura azure."""
     class Lago:
+        """Clase auxiliar (doble o utilidad de prueba): Lago."""
         def __init__(self): self.archivos = {}
         def subir_jsonl_gz(self, ruta, datos): self.archivos.setdefault(ruta, copy.deepcopy(datos))
         def leer_jsonl_gz(self, ruta): return self.archivos[ruta]
@@ -71,6 +80,7 @@ def test_duplicados_reintentos_y_lectura_azure(tmp_path):
 
 
 def test_zip_licencia_y_esquema(tmp_path):
+    """Prueba: zip licencia y esquema."""
     archivo = tmp_path / 'snapshot.zip'
     with zipfile.ZipFile(archivo, 'w') as z:
         z.writestr('LICENSE.txt', 'CC0')
@@ -82,10 +92,12 @@ def test_zip_licencia_y_esquema(tmp_path):
 
 
 def test_sin_datos_no_publica(tmp_path):
+    """Prueba: sin datos no publica."""
     with pytest.raises(ValueError): capturar([{}], 'sonda', tmp_path)
 
 
 def test_conserva_nivel_y_gpu_para_geoda_sin_datos_personales():
+    """Prueba: conserva nivel y gpu para geoda sin datos personales."""
     d = medicion()
     d['equipo'] = {'cpu': 'prueba', 'nivel': 'N2', 'nivel_estimado': True, 'huella': 'abc',
                    'gpu_vista': {'modelo': 'Intel UHD 620', 'version': '4.6'}, 'so_version': '6.1',
@@ -96,6 +108,7 @@ def test_conserva_nivel_y_gpu_para_geoda_sin_datos_personales():
 
 
 def test_recolector_tres_fuentes_y_reintento_del_buzon(tmp_path):
+    """Prueba: recolector tres fuentes y reintento del buzon."""
     from g7b_ingesta import catalogo
     from g7b_lago.memoria import LagoMemoria
     from g7b_telemetria.recopilar import recopilar
@@ -129,6 +142,7 @@ def test_recolector_tres_fuentes_y_reintento_del_buzon(tmp_path):
 
 
 def test_recolector_continua_tras_dato_invalido_y_matriz_incompleta(tmp_path):
+    """Prueba: recolector continua tras dato invalido y matriz incompleta."""
     from g7b_ingesta import catalogo
     from g7b_telemetria.recopilar import recopilar
 
@@ -147,6 +161,7 @@ def test_recolector_continua_tras_dato_invalido_y_matriz_incompleta(tmp_path):
 
 
 def test_el_buzon_reintenta_despues_de_una_escritura_parcial(tmp_path, monkeypatch):
+    """Prueba: el buzon reintenta despues de una escritura parcial."""
     from g7b_ingesta import catalogo
     from g7b_lago.memoria import LagoMemoria
     from g7b_telemetria.recopilar import recopilar
@@ -156,12 +171,14 @@ def test_el_buzon_reintenta_despues_de_una_escritura_parcial(tmp_path, monkeypat
     original = lago.leer_jsonl_gz
 
     def lectura(ruta):
+        """Funcion auxiliar (doble o utilidad de prueba): lectura."""
         if ruta.startswith("plata/"):
             raise OSError("fallo temporal")
         return original(ruta)
 
     monkeypatch.setattr(lago, "leer_jsonl_gz", lectura)
     def ejecutar():
+        """Funcion auxiliar (doble o utilidad de prueba): ejecutar."""
         return recopilar(catalogo.cargar(), tmp_path, lago=lago, solo=["sonda-g7b"])
     assert ejecutar()["conteos"]["error"] == 1
     assert not lago.listar("control/telemetria/recibos_sonda/")
@@ -171,6 +188,7 @@ def test_el_buzon_reintenta_despues_de_una_escritura_parcial(tmp_path, monkeypat
 
 
 def test_sonda_aframe_recalcula_metricas_y_rechaza_campos_ajenos(tmp_path):
+    """Prueba: sonda aframe recalcula metricas y rechaza campos ajenos."""
     from g7b_ingesta import catalogo
     from g7b_lago.memoria import LagoMemoria
     from g7b_telemetria.aframe import resumir
@@ -198,6 +216,7 @@ def test_sonda_aframe_recalcula_metricas_y_rechaza_campos_ajenos(tmp_path):
 
 
 def test_snapshot_incompatible_y_carpeta_vacia_no_son_datos_al_dia(tmp_path):
+    """Prueba: snapshot incompatible y carpeta vacia no son datos al dia."""
     from g7b_ingesta import catalogo
     from g7b_telemetria.capturar import seleccionar_opendata
     from g7b_telemetria.recopilar import recopilar

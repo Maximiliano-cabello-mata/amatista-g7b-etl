@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Disparadores: revisa cada fuente vigilable segun su frecuencia y lanza la extraccion (directa, Zyte o descarga).
+# Estado en control/sensores.json; bitacora en control/vigilancia/.
 """Disparadores: revisa cada fuente vigilable cuando le toca y lanza su extracción solo si hay algo nuevo.
 
     python -m g7b_ingesta.vigilar                 # lo que toca según frecuencia_horas
@@ -30,10 +32,12 @@ DESCARGA_MAX_MB = 50
 
 
 def _ahora():
+    """Hora actual en UTC."""
     return datetime.now(timezone.utc)
 
 
 def toca(fuente, estado, ahora):
+    """True si la fuente ya cumplio su frecuencia_horas desde la ultima revision."""
     ultimo = estado.get("ultima_revision")
     if not ultimo:
         return True
@@ -41,6 +45,7 @@ def toca(fuente, estado, ahora):
 
 
 def _procedencia(registro, fuente, detectado):
+    """Agrega el bloque _g7b (fuente, licencia, modo, fecha y huella) a un registro."""
     return {**registro, "fuente": fuente["id"], "_g7b": {
         "fuente": fuente["id"], "licencia": fuente["licencia"], "modo": fuente["modo"],
         "extraido_en": detectado, "huella": hashlib.sha256(
@@ -75,12 +80,15 @@ def en_curso(proyecto, arana):
     jobs = proyecto.jobs
     activos = list(jobs.iter(state=["pending", "running"], meta=["spider"]))
     otra = {"blender_docs", "paginas"} - {arana}
+    # [REVISION-BUG] (decidir) Con 2 o mas trabajos de OTRA arana tambien se bloquea esta: la regla mezcla 'una sola
+    # unidad en Zyte' con 'no repetir la misma arana'. Documentar la intencion.
     if len(activos) < 2 and all(j.get("spider") in otra for j in activos):
         return []
     return [j["key"] for j in activos]
 
 
 def lanzar_zyte(cliente, proyecto_id, fuente, urls, extra=None):
+    """Lanza la arana en Zyte si no hay otro trabajo en curso; devuelve la clave del trabajo."""
     arana, argumentos = argumentos_zyte(fuente, urls, extra)
     proyecto = cliente.get_project(int(proyecto_id))
     # Sin esto, dos revisiones seguidas (o una forzada a mano) lanzaban dos recorridos del mismo manual.
@@ -92,8 +100,10 @@ def lanzar_zyte(cliente, proyecto_id, fuente, urls, extra=None):
 
 
 def descargar(lago, fuente, urls, obtener, dia, detectado):
+    """Descarga URLs (PDF) a bronce con su manifiesto."""
     guardados = []
     for url in urls:
+        # [REVISION-OPTIMIZAR] El tope DESCARGA_MAX_MB se comprueba DESPUES de bajar todo a memoria (requests sin stream).
         r = obtener(url, {})
         if r.estado != 200:
             continue
@@ -113,6 +123,7 @@ def descargar(lago, fuente, urls, obtener, dia, detectado):
 
 def vigilar(catalogo, lago, obtener=red.obtener, zyte=None, proyecto_id=None, solo=None, forzar=False,
             simulacro=False, ahora=None, salida=print):
+    """Recorre las fuentes vigilables y devuelve la bitacora de la vuelta."""
     ahora = ahora or _ahora()
     estados = lago.leer_json(ESTADO, por_omision={}) or {}
     bitacora = []
@@ -188,6 +199,7 @@ def vigilar(catalogo, lago, obtener=red.obtener, zyte=None, proyecto_id=None, so
 
 
 def main(argv=None):
+    """CLI de vigilar."""
     p = argparse.ArgumentParser(prog="vigilar")
     p.add_argument("--fuente", help="solo esta fuente")
     p.add_argument("--forzar", action="store_true", help="aunque no le toque por frecuencia")
@@ -199,6 +211,7 @@ def main(argv=None):
 
         zyte = ScrapinghubClient(os.environ["ZYTE_API_KEY"])
     bitacora = vigilar(cat.cargar(), Lago.desde_entorno(), zyte=zyte,
+                       # [REVISION-SEGURIDAD] (baja) Id de proyecto Zyte 883618 repetido en varios archivos (aqui, zyte_a_lago, herramientas).
                        proyecto_id=os.environ.get("ZYTE_PROJECT_ID", "883618"),
                        solo=o.fuente, forzar=o.forzar, simulacro=o.simulacro)
     if any("error" in b for b in bitacora):

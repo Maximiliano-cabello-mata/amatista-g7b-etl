@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Resume integridad y estados de una copia local del cubo.
 """Resume la integridad y los estados de una copia local del cubo de telemetría."""
 import argparse
 import json
@@ -7,6 +8,7 @@ import duckdb
 
 
 def revisar(ruta):
+    """Conteos de filas, ids, unidades y valores no finitos, y totales por fuente/estado."""
     if not ruta.is_file():
         raise FileNotFoundError(ruta)
     with duckdb.connect(str(ruta), read_only=True) as con:

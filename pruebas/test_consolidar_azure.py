@@ -14,6 +14,7 @@ spec.loader.exec_module(c)
 
 
 def sample():
+    """Funcion auxiliar (doble o utilidad de prueba): sample."""
     return {"location": "West US 2", "state": "Succeeded", "identity": "SystemAssigned",
             "environment": c.ENV_ID, "profile": None,
             "config": {"triggerType": "Manual", "replicaTimeout": 600, "replicaRetryLimit": 0,
@@ -27,10 +28,13 @@ def sample():
 
 
 class ConsolidarTests(unittest.TestCase):
+    """Clase auxiliar (doble o utilidad de prueba): ConsolidarTests."""
     def test_normaliza_region_reportada_por_azure(self):
+        """Prueba: normaliza region reportada por azure."""
         c.check_job(sample())
 
     def test_rechaza_deriva_sin_corregirla(self):
+        """Prueba: rechaza deriva sin corregirla."""
         for field, value in (("location", "mexicocentral"), ("identity", "None"), ("profile", "Dedicated")):
             job = sample()
             job[field] = value
@@ -38,6 +42,7 @@ class ConsolidarTests(unittest.TestCase):
                 c.check_job(job)
 
     def test_rechaza_smoke_y_arranque_vacio(self):
+        """Prueba: rechaza smoke y arranque vacio."""
         for field, value in (("image", "mcr.microsoft.com/k8se/quickstart-jobs:latest"), ("command", [""])):
             job = sample()
             job["template"]["containers"][0][field] = value
@@ -45,6 +50,7 @@ class ConsolidarTests(unittest.TestCase):
                 c.check_job(job)
 
     def test_no_expone_variables_desconocidas(self):
+        """Prueba: no expone variables desconocidas."""
         job = sample()
         job["template"]["containers"][0]["env"].append({"name": "SECRET", "value": "NO_PUBLICAR"})
         with self.assertRaises(c.RevisionError) as ctx:
@@ -52,6 +58,7 @@ class ConsolidarTests(unittest.TestCase):
         self.assertNotIn("NO_PUBLICAR", str(ctx.exception))
 
     def test_no_elimina_volumenes_o_secretos_sin_modelar(self):
+        """Prueba: no elimina volumenes o secretos sin modelar."""
         for section, field, value in (("template", "volumes", [{"name": "extra"}]),
                                       ("config", "secrets", [{"name": "extra"}])):
             job = sample()
@@ -60,6 +67,7 @@ class ConsolidarTests(unittest.TestCase):
                 c.check_job(job)
 
     def test_rol_exige_principal_y_alcance_exacto(self):
+        """Prueba: rol exige principal y alcance exacto."""
         assignment = {"scope": c.ACR_ID, "principalId": "job", "roleDefinitionId": "/roles/" + c.ROLES["AcrPull"]}
         c.check_role([assignment], c.ACR_ID, "job", "AcrPull")
         for change in ({"scope": c.ROOT}, {"principalId": "otro"}):
@@ -69,6 +77,7 @@ class ConsolidarTests(unittest.TestCase):
 
     @patch.object(c, "az")
     def test_whatif_no_aplica_y_rechaza_borrado(self, az):
+        """Prueba: whatif no aplica y rechaza borrado."""
         az.return_value = {"status": "Succeeded", "changes": [{"resourceId": c.JOB_ID, "changeType": "Delete"}]}
         with self.assertRaises(c.RevisionError):
             c.what_if("g7b-operacion.bicep", {"jobTags": {}})
@@ -78,6 +87,7 @@ class ConsolidarTests(unittest.TestCase):
 
     @patch.object(c, "az")
     def test_whatif_permite_ruta_candidata_sin_aplicarla(self, az):
+        """Prueba: whatif permite ruta candidata sin aplicarla."""
         az.return_value = {"status": "Succeeded", "changes": [{
             "resourceId": c.ENV_ID + "/providers/Microsoft.Insights/diagnosticSettings/g7b-console-system", "changeType": "Create"}]}
         c.what_if("g7b-ruta-logs.bicep", {})
@@ -86,6 +96,7 @@ class ConsolidarTests(unittest.TestCase):
     @patch.object(c, "get")
     @patch.object(c, "az")
     def test_suscripcion_incorrecta_no_consulta_ni_cambia_recursos(self, az, get):
+        """Prueba: suscripcion incorrecta no consulta ni cambia recursos."""
         az.return_value = {"id": "otra", "state": "Enabled"}
         with self.assertRaises(c.RevisionError):
             c.main([])

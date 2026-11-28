@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Sonda de rendimiento dentro de Blender (g7b.medicion/1): genera escenas estandar y mide edicion, animacion,
+# vista 3D y render por perfil. Salida: JSON en --salida. No guarda datos personales.
 """Sonda de rendimiento de G7B (contrato ``g7b.medicion/1``).
 
 Mide qué tan bien trabaja Blender en esta computadora con escenas y ajustes
@@ -68,13 +70,16 @@ TIPOS_GPU_CYCLES = ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI")
 # --------------------------------------------------------------------------
 
 def _leer(cmd):
+    """Salida de un comando del sistema ('' si falla)."""
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip()
+    # [REVISION-BUG] (baja) Excepcion tragada: un fallo de subprocess se vuelve '' sin registro.
     except Exception:
         return ""
 
 
 def _cpu_modelo():
+    """Modelo de CPU segun el sistema operativo."""
     sistema = platform.system()
     if sistema == "Linux":
         try:
@@ -100,6 +105,7 @@ def _cpu_modelo():
 
 
 def _ram_gb():
+    """RAM total en GB (None si no se puede leer)."""
     sistema = platform.system()
     try:
         if sistema == "Linux":
@@ -111,6 +117,7 @@ def _ram_gb():
             import ctypes
 
             class Estado(ctypes.Structure):
+                """Estructura MEMORYSTATUSEX de Windows."""
                 _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
                             ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
                             ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
@@ -169,6 +176,7 @@ def _dispositivos_cycles():
 
 
 def _estimar_nivel(ram, gpus_cycles):
+    """Nivel aproximado sin VRAM (N1/N2/N3)."""
     discretas = [d for d in gpus_cycles if d["tipo"] in ("OPTIX", "CUDA", "HIP", "ONEAPI")]
     if discretas:
         return "N3"  # N4 requiere saber la memoria de video: se indica con --nivel
@@ -178,6 +186,7 @@ def _estimar_nivel(ram, gpus_cycles):
 
 
 def huella_equipo(nivel_manual=None):
+    """Bloque 'equipo' con huella anonima y nivel."""
     ram = _ram_gb()
     gpus = _dispositivos_cycles()
     equipo = {
@@ -203,6 +212,7 @@ def huella_equipo(nivel_manual=None):
 # --------------------------------------------------------------------------
 
 def escena_vacia():
+    """Borra objetos y datos de la escena actual."""
     for objeto in list(bpy.data.objects):
         bpy.data.objects.remove(objeto, do_unlink=True)
     for coleccion in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.actions):
@@ -214,6 +224,7 @@ def escena_vacia():
 
 
 def _malla_icosfera(nombre, subdiv):
+    """Malla icosfera nueva."""
     malla = bpy.data.meshes.new(nombre)
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=0.5)
@@ -308,6 +319,7 @@ def prueba_animacion(escena_cfg, perfil_cfg):
 
 
 def _render(escena_cfg, perfil_cfg, motor, dispositivo="CPU"):
+    """Construye la escena, configura el motor y mide un render."""
     escena, _ = construir_escena(escena_cfg, perfil_cfg)
     escena.render.engine = motor
     escena.render.resolution_x, escena.render.resolution_y = 640, 360
@@ -324,10 +336,12 @@ def _render(escena_cfg, perfil_cfg, motor, dispositivo="CPU"):
 
 
 def prueba_render_cycles_cpu(escena_cfg, perfil_cfg):
+    """Tiempo de render Cycles en CPU."""
     return {"metrica": "tiempo_render_cycles_cpu", "valor": _render(escena_cfg, perfil_cfg, "CYCLES"), "unidad": "s"}
 
 
 def prueba_render_cycles_gpu(escena_cfg, perfil_cfg):
+    """Tiempo de render Cycles en la primera GPU compatible."""
     prefs = bpy.context.preferences.addons["cycles"].preferences
     for tipo in TIPOS_GPU_CYCLES:
         try:
@@ -360,6 +374,7 @@ def _exigir_contexto_de_dibujo():
 
 
 def _motor_eevee():
+    """Identificador de EEVEE disponible en esta version."""
     motores = {e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
     for candidato in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
         if candidato in motores:
@@ -368,11 +383,13 @@ def _motor_eevee():
 
 
 def prueba_render_eevee(escena_cfg, perfil_cfg):
+    """Tiempo de render EEVEE."""
     _exigir_contexto_de_dibujo()
     return {"metrica": "tiempo_render_eevee", "valor": _render(escena_cfg, perfil_cfg, _motor_eevee()), "unidad": "s"}
 
 
 def prueba_render_workbench(escena_cfg, perfil_cfg):
+    """Tiempo de render Workbench."""
     _exigir_contexto_de_dibujo()
     return {"metrica": "tiempo_render_workbench",
             "valor": _render(escena_cfg, perfil_cfg, "BLENDER_WORKBENCH"), "unidad": "s"}
@@ -413,6 +430,7 @@ PRUEBAS = [
 # --------------------------------------------------------------------------
 
 def _guardar(medicion, ruta):
+    """Escritura atomica del JSON."""
     temporal = ruta + ".tmp"
     with open(temporal, "w", encoding="utf-8") as f:
         json.dump(medicion, f, ensure_ascii=False, indent=2)
@@ -420,6 +438,7 @@ def _guardar(medicion, ruta):
 
 
 def correr(opciones, ruta=None):
+    """Ejecuta todas las pruebas por perfil y guarda tras cada una."""
     escena_nombre = "ligera" if opciones.rapida else opciones.escena
     perfiles = ["ligero"] if opciones.rapida else opciones.perfiles
     repeticiones = 1 if opciones.rapida else opciones.repeticiones
@@ -487,6 +506,7 @@ def correr(opciones, ruta=None):
 
 
 def leer_opciones(argv):
+    """Parsea las opciones despues de '--'."""
     p = argparse.ArgumentParser(prog="g7b_sonda")
     p.add_argument("--salida", default="resultados")
     p.add_argument("--escena", choices=sorted(ESCENAS), default="media")
@@ -506,6 +526,7 @@ def leer_opciones(argv):
 
 
 def main(argv=None):
+    """Punto de entrada dentro de Blender; devuelve la ruta del JSON."""
     if argv is None:
         argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     opciones = leer_opciones(argv)

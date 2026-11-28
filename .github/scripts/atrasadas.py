@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Filtra la salida de 'geodar salud' (stdin) y imprime las fuentes con error o atrasadas.
 """Lee la salida de «geodar salud» (una línea JSON por fuente) e imprime las que tienen error o están atrasadas."""
 import json
 import sys

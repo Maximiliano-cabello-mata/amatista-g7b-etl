@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Descarga el cubo vigente verificando manifiesto, sha256 y conteo (para Deepnote o un equipo local).
 """Descarga y verifica el cubo vigente para Deepnote o una computadora local."""
 import argparse
 import json
@@ -9,6 +10,7 @@ from .cubo import ACTUAL, CONTRATO, sha
 
 
 def descargar(lago, destino):
+    """Descarga y verifica el cubo vigente a un archivo nuevo; devuelve version y conteo."""
     destino = Path(destino)
     if destino.exists(): raise ValueError('elige un archivo nuevo para no sobrescribir una copia abierta')
     puntero = lago.leer_json(ACTUAL)
@@ -32,6 +34,7 @@ def descargar(lago, destino):
 
 
 def main():
+    """CLI de descarga."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('destino', type=Path)
     a = p.parse_args()

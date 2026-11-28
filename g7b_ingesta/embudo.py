@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Embudo de calidad en cinco etapas (entrada, calidad, duplicados, relevancia, valor) con motivos.
+# Entradas: documento normalizado, entrada del catalogo, taxonomia, Indice de huellas. Salida: Resultado.
 """El embudo de calidad: cada documento pasa cinco etapas y sale aceptado, a revisión o rechazado,
 siempre con sus motivos (docs/INGESTA.md).
 
@@ -30,6 +32,8 @@ UMBRALES = {
     "proporcion_alfabetica_min": 0.6,
     "linea_repetida_max": 0.3,
     # Páginas índice: más del 60 % de las líneas son elementos de lista de menos de 60 caracteres.
+    # [REVISION-BUG] (doc) Este comentario describe la regla de paginas indice, pero sus umbrales (0.6 y 60) estan
+    # fijos en la linea 173 y no en UMBRALES: una fuente no puede ajustarlos.
     "relevancia_min": 2.0,
     "valor_min": 2.0,
     "valor_revision": 1.0,
@@ -55,6 +59,7 @@ _GENERICO = re.compile(r"\b(?:top \d+|best \w+ ever|you won'?t believe|increible
 
 @dataclass
 class Resultado:
+    """Resultado del embudo para un documento (estado, etapa, motivos, puntajes, huellas)."""
     estado: str
     etapa: str
     motivos: list = field(default_factory=list)
@@ -64,6 +69,7 @@ class Resultado:
     simhash: int = 0
 
     def como_dict(self):
+        """Serializa el resultado (simhash en hexadecimal)."""
         return {"estado": self.estado, "etapa": self.etapa, "motivos": self.motivos, "puntajes": self.puntajes,
                 "preguntas": self.preguntas, "huella": self.huella, "simhash": f"{self.simhash:016x}"}
 
@@ -72,10 +78,12 @@ class Indice:
     """Lo que ya pasó el embudo: huellas exactas y simhash, para detectar repetidos."""
 
     def __init__(self, exactas=None, aproximadas=None):
+        """Crea el indice con huellas exactas (set) y simhash aproximados (lista)."""
         self.exactas = set(exactas or [])
         self.aproximadas = list(aproximadas or [])
 
     def agregar(self, huella, simhash):
+        """Registra un documento aceptado."""
         self.exactas.add(huella)
         self.aproximadas.append(simhash)
 
@@ -84,19 +92,23 @@ class Indice:
         self.exactas.discard(huella)
         if isinstance(simhash, str):
             simhash = int(simhash, 16) if simhash else None
+        # [REVISION-OPTIMIZAR] list.remove es O(N) sobre todos los simhash aceptados.
         if simhash is not None and simhash in self.aproximadas:
             self.aproximadas.remove(simhash)
 
     def como_dict(self):
+        """Serializa el indice para guardarlo en el lago."""
         return {"exactas": sorted(self.exactas), "aproximadas": [f"{h:016x}" for h in self.aproximadas]}
 
     @classmethod
     def desde_dict(cls, datos):
+        """Reconstruye el indice desde control/indice_embudo.json."""
         datos = datos or {}
         return cls(datos.get("exactas"), [int(h, 16) for h in datos.get("aproximadas", [])])
 
 
 def _relevancia(texto_normal, taxonomia):
+    """Puntaje por pregunta de la taxonomia (ocurrencias de claves con tope 3)."""
     puntajes = {}
     for pregunta, definicion in taxonomia.get("preguntas", {}).items():
         total = 0.0
@@ -113,6 +125,7 @@ def _relevancia(texto_normal, taxonomia):
 
 
 def _valor(texto_original):
+    """Puntaje de especificidad (medidas, versiones, hardware, codigo...) y senales encontradas."""
     senales, total = {}, 0.0
     for nombre, patron, peso in _SENALES_VALOR:
         n = len(patron.findall(texto_original))
@@ -183,6 +196,8 @@ def evaluar(doc, fuente, taxonomia, indice, umbrales=UMBRALES):
     aproximada = tx.simhash(completo)
     if huella in indice.exactas:
         return Resultado(RECHAZADO, "duplicados", ["duplicado exacto"], huella=huella, simhash=aproximada)
+    # [REVISION-OPTIMIZAR] Comparacion lineal contra TODOS los simhash aceptados por documento (O(N^2) en total).
+    # Con decenas de miles de documentos conviene indexar por bandas (LSH).
     for previa in indice.aproximadas:
         if tx.distancia_hamming(previa, aproximada) <= u["hamming_casi_duplicado"]:
             return Resultado(RECHAZADO, "duplicados", ["casi duplicado de un documento aceptado"],
@@ -205,6 +220,7 @@ def evaluar(doc, fuente, taxonomia, indice, umbrales=UMBRALES):
 
     # 5. Valor
     valor, senales = _valor(completo)
+    # [REVISION-BUG] doc.get('metadatos', {}) devuelve None si la clave existe con valor None -> AttributeError.
     if doc.get("metadatos", {}).get("puntaje_foro") is not None:
         votos = doc["metadatos"]["puntaje_foro"]
         valor += min(max(votos, 0), 20) / 10   # votos de la comunidad: hasta 2 puntos

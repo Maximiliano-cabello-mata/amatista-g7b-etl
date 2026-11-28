@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Calibracion de la precision de candidatos documentales por fuente y modelo (limite inferior de Wilson 95 %).
+# Entrada: algoritmos/documentacion/auditoria.json. Salida: {clave: {n, k, inferior95, habilitada}}.
 """Precisión de candidatos por fuente y versión del modelo, sobre páginas revisadas."""
 import argparse
 import json
@@ -14,7 +16,9 @@ AUDITORIA = Path(__file__).resolve().parents[1] / "algoritmos/documentacion/audi
 Z = 1.6448536269514722  # límite inferior unilateral del 95 %
 
 
+# [REVISION-MUERTO] Otra copia de Wilson (tambien en amatista-ia y revisor): centralizar en un modulo comun.
 def inferior(k, n):
+    """Limite inferior unilateral de Wilson (z=1.645) de k exitos en n."""
     if not n:
         return 0.0
     p = k / n
@@ -23,10 +27,12 @@ def inferior(k, n):
 
 def clave(fuente, modelo):
     # Los índices guardados con v3 ya utilizan el identificador simple.
+    """Clave de calibracion: la fuente sola (modelo v3) o 'modelo|fuente'."""
     return fuente if modelo == MODELO else f"{modelo}|{fuente}"
 
 
 def calibraciones(filas):
+    """Agrupa etiquetas por fuente/modelo (una por pagina) y calcula si se habilita (>= 0.80)."""
     grupos = {}
     for f in filas:
         if f["modelo"] not in MODELOS:
@@ -45,6 +51,7 @@ def calibraciones(filas):
 
 
 def cargar(ruta=AUDITORIA):
+    """Calibraciones desde el archivo de auditoria."""
     return calibraciones(json.loads(Path(ruta).read_text(encoding="utf-8")))
 
 

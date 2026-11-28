@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Arana documental de sitios (trabajo 'paginas' en Zyte): frontera propia, una peticion activa a la vez.
 """Araña documental de sitios; mantiene el nombre de trabajo paginas en Zyte."""
 import json
 import posixpath
@@ -29,6 +30,7 @@ def direccion(url):
 
 
 class PaginasSpider(scrapy.Spider):
+    """Arana de sitios con frontera documental y modelo Site."""
     name = "paginas"
     guardar_en_mongo = False
     # La profundidad de Scrapy contaría callbacks sucesivos; el grafo usa su propia distancia.
@@ -38,6 +40,7 @@ class PaginasSpider(scrapy.Spider):
                  profundidad="8", seguir="0", programa="", version="", fuente="", urls="[]",
                  modo="texto_completo", dominios="[]", prefijo="", max_paginas="200", tipo_fuente="",
                  prefijos_puente="[]", **kwargs):
+        """Valida y prepara argumentos (JSON), dominios, prefijo, tuneles y semillas."""
         super().__init__(**kwargs)
         self.fuente, self.modo, self.prefijo = fuente, modo, prefijo
         self.start_urls = json.loads(urls)
@@ -85,6 +88,7 @@ class PaginasSpider(scrapy.Spider):
             self.frontera.ofrecer(url)
 
     def en_alcance(self, url):
+        """URL canonica si esta en dominio y prefijo; si no, None."""
         url = direccion(url)
         if not url:
             return None
@@ -95,6 +99,7 @@ class PaginasSpider(scrapy.Spider):
 
     @staticmethod
     def bajo(partes, prefijo):
+        """True si la ruta esta bajo el prefijo."""
         if (partes.scheme, partes.netloc) != (prefijo.scheme, prefijo.netloc):
             return False
         base = posixpath.normpath(unquote(prefijo.path)).rstrip("/")
@@ -102,6 +107,7 @@ class PaginasSpider(scrapy.Spider):
         return ruta == base or ruta.startswith(base + "/")
 
     def destino(self, url, saltos):
+        """Saltos fuera del prefijo (0 dentro) o None."""
         if self.en_alcance(url):
             return 0
         if saltos < 2 and any(self.bajo(urlsplit(url), prefijo) for prefijo in self.puentes):
@@ -109,12 +115,14 @@ class PaginasSpider(scrapy.Spider):
         return None
 
     def resolver(self, response, href):
+        """URL absoluta canonica de un href."""
         try:
             return direccion(response.urljoin(href))
         except ValueError:
             return None
 
     def proxima(self):
+        """Peticion de la siguiente URL de la frontera."""
         candidato = self.frontera.siguiente()
         if candidato:
             self.crawler.stats.inc_value("g7b/documental/intentos")
@@ -126,17 +134,23 @@ class PaginasSpider(scrapy.Spider):
                       "dont_redirect": True, "dont_retry": True, "handle_httpstatus_all": True})
 
     def start_requests(self):  # Scrapy 2.11–2.12
+        """Inicio para Scrapy 2.11-2.12."""
         yield from self.proxima()
 
     async def start(self):  # Scrapy 2.13+
+        """Inicio para Scrapy 2.13+."""
         for peticion in self.proxima():
             yield peticion
 
     def fallo(self, failure):
+        """Cuenta el fallo y sigue con la siguiente URL."""
         self.crawler.stats.inc_value("g7b/documental/fallos")
         yield from self.proxima()
 
+    # [REVISION-BUG] Cadena de una sola peticion: si procesar_html lanza una excepcion, no se llama a proxima() y el
+    # rastreo termina antes de agotar el presupuesto. Envolver en try/finally.
     def parse(self, response):
+        """Maneja redirecciones/HTML y encadena la siguiente peticion."""
         nivel = response.meta["nivel_documental"]
         if response.status in {301, 302, 303, 307, 308}:
             destino = response.headers.get("Location")
@@ -156,6 +170,7 @@ class PaginasSpider(scrapy.Spider):
         yield from self.proxima()
 
     def procesar_html(self, response, nivel):
+        """Item con fragmentos anotados y enlaces ofrecidos a la frontera."""
         self.crawler.stats.inc_value("g7b/documental/html")
         item = {"fuente": self.fuente, "url": response.url, "estado_http": response.status,
                 "tipo": response.headers.get("Content-Type", b"").decode("latin-1"),
@@ -166,6 +181,7 @@ class PaginasSpider(scrapy.Spider):
         if self.modo == "solo_metadatos":
             item["descripcion"] = response.css('meta[name="description"]::attr(content)').get()
         else:
+            # [REVISION-OPTIMIZAR] Se guarda el HTML completo ademas de los fragmentos: items pesados en Zyte y en bronce.
             item["html"] = response.text
             contenedor = response.css("main, [role=main]")
             if not contenedor:

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Arana del manual de Blender (subclase de manual_sphinx).
 """El manual de Blender en varias versiones, con las secciones que responden las preguntas del plan.
 
 Antes solo sacaba los títulos del índice de scripting; ahora es manual_sphinx con valores de Blender.
@@ -16,6 +17,7 @@ from .manual_sphinx import ManualSphinxSpider
 
 
 class BlenderDocsSpider(ManualSphinxSpider):
+    """manual_sphinx configurada para docs.blender.org (5.2, 4.5, 3.6)."""
     name = "blender_docs"
     fuente_por_omision = "blender-manual"
     programa = "blender"

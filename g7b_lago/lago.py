@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Acceso al lago (contenedor de Azure Blob Storage por zonas). Credenciales: AZURE_LAGO_URL (SAS) o cadena
+# de conexion (Azurite). Regla: bronce nunca se sobrescribe.
 """Acceso al lago: un contenedor de Azure Blob Storage con zonas por prefijo.
 
     bronce/<fuente>/<AAAA-MM-DD>/<nombre>   crudo, tal como llegó (ELT: nunca se modifica)
@@ -24,16 +26,20 @@ ZONAS = ("bronce", "plata", "oro", "sintetico", "control", "tmp")
 
 
 def ruta_bronce(fuente, nombre, dia=None):
+    """Ruta bronce/<fuente>/<dia>/<nombre>."""
     dia = dia or date.today()
     return f"bronce/{fuente}/{dia.isoformat()}/{nombre}"
 
 
 class Lago:
+    """Envoltorio del ContainerClient con las reglas de zonas."""
     def __init__(self, contenedor: ContainerClient):
+        """Guarda el ContainerClient."""
         self.contenedor = contenedor
 
     @classmethod
     def desde_entorno(cls):
+        """Crea el lago desde AZURE_LAGO_URL o la cadena de conexion."""
         url = os.environ.get("AZURE_LAGO_URL")
         if url:
             return cls(ContainerClient.from_container_url(url))
@@ -45,11 +51,13 @@ class Lago:
 
     @staticmethod
     def _validar(ruta):
+        """ValueError si la ruta no empieza por una zona valida."""
         zona = ruta.split("/", 1)[0]
         if zona not in ZONAS:
             raise ValueError(f"La ruta debe empezar con una zona {ZONAS}: {ruta}")
 
     def existe(self, ruta):
+        """True si el blob existe."""
         return self.contenedor.get_blob_client(ruta).exists()
 
     def subir_bytes(self, ruta, datos, tipo="application/octet-stream", codificacion=None,
@@ -80,6 +88,8 @@ class Lago:
         return subido, cantidad
 
     def leer_jsonl_gz(self, ruta):
+        """Lee un JSONL (gzip opcional) completo en memoria."""
+        # [REVISION-OPTIMIZAR] Descarga y descomprime el archivo entero en memoria; para lotes grandes conviene leer en streaming.
         crudo = self.contenedor.download_blob(ruta).readall()
         # El SDK puede descomprimir solo (el archivo se guarda con Content-Encoding: gzip).
         if crudo[:2] == b"\x1f\x8b":
@@ -89,14 +99,17 @@ class Lago:
         return [json.loads(linea) for linea in texto.split("\n") if linea.strip()]
 
     def leer_json(self, ruta, por_omision=None):
+        """Lee un JSON; por_omision si no existe."""
         try:
             return json.loads(self.contenedor.download_blob(ruta).readall())
         except ResourceNotFoundError:
             return por_omision
 
     def escribir_json(self, ruta, datos):
+        """Escribe (sobrescribe) un JSON indentado."""
         self.subir_bytes(ruta, json.dumps(datos, ensure_ascii=False, indent=2).encode("utf-8"),
                          tipo="application/json", sobrescribir=True)
 
     def listar(self, prefijo=""):
+        """Nombres de blobs con el prefijo."""
         return [b.name for b in self.contenedor.list_blobs(name_starts_with=prefijo)]

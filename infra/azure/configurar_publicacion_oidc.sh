@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] Configura OIDC GitHub -> Azure (identidad, federacion, AcrPush/Reader) para la rama del PR #9.
 # Configura confianza GitHub -> Azure solo para la rama del PR #9.
 set -euo pipefail
 [[ "${1:-}" == --aplicar ]] || { echo 'Uso: bash infra/azure/configurar_publicacion_oidc.sh --aplicar'; exit 2; }

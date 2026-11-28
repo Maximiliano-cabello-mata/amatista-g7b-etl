@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Modelo Site 4.1: ajustes sobre el modelo documental (navegacion, parametro con efecto, frases genericas) y
+# puntuacion BM25 local de enlaces.
 """Selección documental de Site. La puntuación de enlaces solo ordena las descargas."""
 import math
 import re
@@ -28,10 +30,12 @@ PESOS = (0.25, 0.40, 0.20)
 
 
 class ModeloSite(ModeloDocumental):
+    """Modelo documental para sitios (version site/4.1)."""
     version_modelo = MODELO_SITE
 
     @staticmethod
     def clave_referencia(item, frag, bloque, estado, original):
+        """Clave por texto para candidatos largos (detecta texto repetido entre paginas)."""
         texto = normal(bloque.get("texto", ""))
         if estado == "candidato" and len(texto.split()) >= 30 and bloque.get("tipo") in {
                 "parrafo", "definiciones", "lista", "aviso"} and not bloque.get("bloques_codigo"):
@@ -40,6 +44,7 @@ class ModeloSite(ModeloDocumental):
 
     @staticmethod
     def clasificar(bloque, frag, foro):
+        """Clasificacion de un bloque con las reglas de Site."""
         texto = normal(bloque.get("texto", ""))
         enlaces = bloque.get("enlaces") or []
         total = len(texto.split())
@@ -70,6 +75,7 @@ class ModeloSite(ModeloDocumental):
 
 
 def frecuencias(texto):
+    """Conteo de palabras normalizadas."""
     return Counter(re.findall(r"[^\W_]+", normal(texto)))
 
 

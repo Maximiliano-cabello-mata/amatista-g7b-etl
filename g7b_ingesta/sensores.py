@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Sensores por tipo de fuente (feed, pagina, sitemap, Stack Exchange, Discourse, GitHub releases, JSON API,
+# Sphinx, Gitea). Firma: sensor(fuente, estado, obtener) -> (salida, estado_nuevo).
 """Sensores: cada uno revisa una fuente con el menor costo posible y dice qué hay de nuevo.
 
 Firma común:  sensor(fuente, estado, obtener) -> (salida, estado_nuevo)
@@ -16,6 +18,7 @@ VISTOS_MAX = 40000
 
 
 def _condicionales(estado):
+    """Cabeceras If-None-Match / If-Modified-Since desde el estado."""
     cabeceras = {}
     if estado.get("etag"):
         cabeceras["If-None-Match"] = estado["etag"]
@@ -25,6 +28,7 @@ def _condicionales(estado):
 
 
 def _recordar(estado, respuesta):
+    """Copia el estado guardando ETag y Last-Modified de la respuesta."""
     nuevo = dict(estado)
     if respuesta.cabeceras.get("etag"):
         nuevo["etag"] = respuesta.cabeceras["etag"]
@@ -34,10 +38,12 @@ def _recordar(estado, respuesta):
 
 
 def _vistos(estado, nuevos):
+    """Lista de ids vistos acotada a VISTOS_MAX."""
     return (list(estado.get("vistos", [])) + list(nuevos))[-VISTOS_MAX:]
 
 
 def _sin_cambios(estado, motivo):
+    """Salida vacia con una nota."""
     return {"urls": [], "registros": [], "nota": motivo}, estado
 
 
@@ -95,6 +101,8 @@ def sensor_sitemap(fuente, estado, obtener):
         return _sin_cambios(estado, "sin cambios (304)")
     if respuesta.estado != 200:
         raise RuntimeError(f"HTTP {respuesta.estado}")
+    # [REVISION-SEGURIDAD] (baja) xml.etree sobre XML externo: preferir defusedxml para sitemaps de terceros.
+    # Ademas un <sitemapindex> no se soporta (devuelve 0 URLs sin aviso).
     raiz = ET.fromstring(respuesta.contenido)
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     conocidas = dict(estado.get("lastmod", {}))
@@ -202,6 +210,7 @@ HUELLAS_MAX = 20000
 
 
 def _json(respuesta):
+    """Decodifica JSON de una Respuesta 200; RuntimeError si no es 200."""
     import json
 
     if respuesta.estado != 200:
@@ -210,6 +219,7 @@ def _json(respuesta):
 
 
 def _huella_corta(datos):
+    """SHA-256 (16 hex) de un dato serializado de forma estable."""
     import json
 
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
@@ -279,6 +289,7 @@ def sensor_github_releases(fuente, estado, obtener):
         nuevas = [v for v in versiones if not v.get("draft") and f"{repo}@{v.get('tag_name')}" not in vistos]
         if not nuevas:
             continue
+        # [REVISION-BUG] Este _json no esta en el try: si falla la consulta del repo (no la de releases) cae todo el sensor.
         info = _json(obtener(f"https://api.github.com/repos/{repo}", cabeceras))
         for v in nuevas:
             clave = f"{repo}@{v.get('tag_name')}"
@@ -306,6 +317,7 @@ def sensor_github_releases(fuente, estado, obtener):
 
 
 def _ruta(datos, ruta):
+    """Navega un dict por una ruta con puntos ('a.b.c')."""
     for parte in [p for p in (ruta or "").split(".") if p]:
         datos = datos.get(parte, {}) if isinstance(datos, dict) else {}
     return datos
@@ -358,6 +370,8 @@ def sensor_json_api(fuente, estado, obtener):
             "datos": guardado,
         })
     if len(huellas) > HUELLAS_MAX:
+        # [REVISION-BUG] (baja) El recorte conserva el orden de insercion, no de uso: claves vigentes antiguas se pierden
+        # y vuelven a salir como 'cambiadas'.
         huellas = dict(list(huellas.items())[-HUELLAS_MAX:])
     nuevo = _recordar(estado, respuesta)
     nuevo["huellas"] = huellas
@@ -495,6 +509,7 @@ def sensor_gitea_issues(fuente, estado, obtener, ahora=None):
     registros, revisados, peticiones, ventanas = [], 0, 0, 0
 
     def iso(t):
+        """Fecha ISO con 'Z'."""
         return t.isoformat(timespec="seconds").replace("+00:00", "Z")
 
     while peticiones < presupuesto and desde < ahora:

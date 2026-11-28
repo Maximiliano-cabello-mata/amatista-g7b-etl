@@ -1,3 +1,4 @@
+// [REVISION 2026-11-27] Sonda manual de A-Frame: mide intervalos de cuadro de una escena visible y permite descargar el JSON.
 /* Sonda manual de Amatista. Cargar este archivo solo define la herramienta. */
 globalThis.AmatistaTelemetria = (() => {
   async function medir({escena = document.querySelector("a-scene"), segundos = 5,
@@ -25,6 +26,7 @@ globalThis.AmatistaTelemetria = (() => {
         document.addEventListener("visibilitychange", alOcultar);
         temporizador = setTimeout(detener, (segundos + 10) * 1000);
         function observar(t) {
+          // [REVISION-BUG] (baja) escena.renderer.xr puede no existir en renderers sin WebXR -> TypeError (usar ?.).
           if (document.hidden || !escena.isConnected || !escena.isPlaying || escena.renderer.xr.isPresenting) {
             detener();
             return;

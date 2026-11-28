@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Matriz de compatibilidad web 3D de Can I Use (funcion x navegador x version) a bronce y plata.
 """Compatibilidad declarada por Can I Use, con sus notas y versión de navegador."""
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,7 @@ def capturar(fuente, lago, salida, limite, entrada=None, simulacro=False):
     if entrada is not None:
         cuerpo = Path(entrada).read_bytes()
         def leer(url, cabeceras):
+            """Lector simulado que devuelve el archivo local como respuesta 200."""
             return red.Respuesta(200, {}, cuerpo)
 
     resultado, _ = sensor_json_api(fuente, {}, leer)

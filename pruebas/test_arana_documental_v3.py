@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Pruebas automaticas (pytest) de G7B; sin red ni servicios reales.
 import pytest
 from scrapy.spiderloader import SpiderLoader
 from scrapy.utils.project import get_project_settings
@@ -9,6 +10,7 @@ from motor_extraccion.spiders.paginas import PaginasSpider
 
 
 def pagina(textos, fuente="manual"):
+    """Funcion auxiliar (doble o utilidad de prueba): pagina."""
     url = "https://example.org/docs/sampling"
     frag = {"url": url + "#ajustes", "fragmento_id": "f", "jerarquia": ["Ajustes"],
             "titulo": "Ajustes", "version": "4.5", "programa": "blender",
@@ -17,12 +19,14 @@ def pagina(textos, fuente="manual"):
 
 
 def test_arana_registro_exacto_y_nombre_publico():
+    """Prueba: arana registro exacto y nombre publico."""
     loader = SpiderLoader(get_project_settings())
     assert set(loader.list()) == {"paginas", "blender_docs"}
     assert loader.load("paginas") is PaginasSpider
 
 
 def test_arana_eventos_y_gradiente_no_mezclan_bruto():
+    """Prueba: arana eventos y gradiente no mezclan bruto."""
     modelo = ModeloDocumental()
     item = pagina(["When enabled, this setting reduces memory usage.",
                    "Renombra el objeto Mesa y verifica el nombre en el Outliner.",
@@ -42,6 +46,7 @@ def test_arana_eventos_y_gradiente_no_mezclan_bruto():
 
 
 def test_arana_conflicto_entre_valores_de_tabla():
+    """Prueba: arana conflicto entre valores de tabla."""
     modelo = ModeloDocumental()
     for valor, esperado in [("8", "revision"), ("16", "conflicto")]:
         item = pagina([])
@@ -52,7 +57,9 @@ def test_arana_conflicto_entre_valores_de_tabla():
 
 
 def test_arana_puerta_80_y_unidad_de_muestreo():
+    """Prueba: arana puerta 80 y unidad de muestreo."""
     def fila(i, util):
+        """Funcion auxiliar (doble o utilidad de prueba): fila."""
         return {"url": f"https://docs.blender.org/{i}", "modelo": MODELO, "fuente": "manual",
                 "id": str(i), "revisor": "prueba", "util": util}
     filas = [fila(i, i != 0) for i in range(20)]

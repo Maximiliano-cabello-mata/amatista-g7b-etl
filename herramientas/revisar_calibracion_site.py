@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Contrasta un informe de Site con las etiquetas de calibracion archivadas.
 """Contrasta el informe de Site con las etiquetas de calibración archivadas."""
 import argparse
 import json
@@ -9,6 +10,7 @@ from g7b_ingesta.calidad_documental import MODELOS, calibraciones, clave
 
 
 def revisar(informe, etiquetas):
+    """Verifica coherencia de evidencia, censo y calibracion; ValueError si no coincide."""
     fuente, modelo = informe["fuente"], informe["modelo"]
     if not fuente or modelo not in MODELOS or not modelo.startswith("site/"):
         raise ValueError("Fuente o versión de Site sin soporte")
@@ -61,6 +63,7 @@ def revisar(informe, etiquetas):
 
 
 def main():
+    """CLI; codigo 1 si falla."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("informe", type=Path)
     parser.add_argument("etiquetas", type=Path)

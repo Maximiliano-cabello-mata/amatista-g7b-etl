@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Modelo aditivo en log del rendimiento (dispositivo x version x escena) con validacion y salida CSV para Power BI.
 """Teoría del rendimiento de G7B: predice samples/min de CUALQUIER combinación dispositivo × versión × escena.
 
     python teoria.py plano.csv carpeta_salida/
@@ -34,7 +35,9 @@ TERMINOS = ('dispositivo', 'version', 'escena', 'backend_version', 'backend_esce
 
 
 def cargar(plano):
+    """Lee el CSV plano en DuckDB y devuelve combinaciones medidas y conteos."""
     c = duckdb.connect()
+    # [REVISION-SEGURIDAD] (baja) Ruta interpolada en SQL con f-string.
     c.execute(f"""
         create table t as select * from read_csv_auto('{plano}', header=true, all_varchar=false)""")
     c.execute(r"""
@@ -56,6 +59,8 @@ def cargar(plano):
 
 
 def claves(celda):
+    """Claves de cada termino del modelo para una celda."""
+    # [REVISION-MUERTO] El desempaquetado _id, _d, b, v, e no se usa: la funcion indexa celda[...] directamente.
     _id, _d, b, *_ , v, e = celda[:9]
     return {'dispositivo': celda[0], 'version': celda[7], 'escena': celda[8],
             'backend_version': f'{celda[2]}|{celda[7]}', 'backend_escena': f'{celda[2]}|{celda[8]}'}
@@ -89,11 +94,13 @@ def ajustar(celdas, iteraciones=60):
 
 
 def predecir(base, efectos, k, efecto_dispositivo=None):
+    """Prediccion (log) de una combinacion."""
     d = efectos['dispositivo'].get(k['dispositivo'], 0.0) if efecto_dispositivo is None else efecto_dispositivo
     return base + d + sum(efectos[t].get(k[t], 0.0) for t in TERMINOS if t != 'dispositivo')
 
 
 def vram_grupo(v):
+    """Grupo de VRAM legible."""
     if v is None or (isinstance(v, float) and math.isnan(v)):
         return 'sin dato'
     return '≤4 GB' if v <= 4 else '6–8 GB' if v <= 8 else '10–12 GB' if v <= 12 else '16 GB' if v <= 16 else '>16 GB'
@@ -113,6 +120,7 @@ def grupos_hardware(dispositivos, efectos):
 
 
 def efecto_por_caracteristicas(tablas, d, minimo=3):
+    """Efecto estimado por el grupo de hardware mas especifico con datos."""
     for campos, tabla in tablas:
         k = tuple(d[c] for c in campos)
         if k in tabla and tabla[k][1] >= minimo:
@@ -125,6 +133,7 @@ PALABRAS_VACIAS = {'nvidia', 'geforce', 'amd', 'radeon', 'intel', 'r', 'tm', 'gr
 
 
 def rasgos(nombre):
+    """Tokens, numero de modelo y nucleos de un nombre de dispositivo."""
     n = nombre.lower()
     toks = set(re.findall(r'[a-z]+|\d+', n)) - PALABRAS_VACIAS
     nums = [int(x) for x in re.findall(r'\d{3,5}', n)]
@@ -156,6 +165,7 @@ def efecto_por_nombre(nombre, backend, dispositivos, efectos, k=5):
 
 
 def errores(reales, predichos):
+    """Error relativo mediano y proporciones dentro de 25 % y 50 %."""
     e = np.exp(np.array(predichos) - np.array(reales)) - 1          # error relativo (predicho/real − 1)
     a = np.abs(e)
     return {'n': int(len(a)), 'error_mediano_pct': float(np.median(a) * 100),
@@ -163,6 +173,7 @@ def errores(reales, predichos):
 
 
 def validar(celdas, dispositivos):
+    """Validacion A/B/C escondiendo combinaciones, versiones o dispositivos."""
     rng = np.random.default_rng(SEMILLA)
     resultados = {}
     # A) Combinaciones medidas escondidas al azar (20 %).
@@ -200,6 +211,7 @@ def validar(celdas, dispositivos):
     intervalos = {g: (float(np.quantile(r, 0.10)), float(np.quantile(r, 0.90)), len(r)) for g, r in por_grupo.items()}
     # C) Un dispositivo que nadie midió: se esconde entero y se estima por sus características.
     ids = sorted({c[0] for c in celdas})
+    # [REVISION-OPTIMIZAR] Recorre todas las celdas por cada id (O(N^2)); un Counter previo lo hace O(N).
     con_datos = [i for i in ids if sum(1 for c in celdas if c[0] == i) >= 3]
     fuera = set(rng.choice(con_datos, size=len(con_datos) // 5, replace=False))
     entren = [c for c in celdas if c[0] not in fuera]
@@ -218,15 +230,18 @@ def validar(celdas, dispositivos):
 
 
 def grupo_evidencia(n):
+    """Grupo de evidencia segun combinaciones medidas."""
     return 'poca (1–5 combinaciones)' if n <= 5 else 'media (6–20)' if n <= 20 else 'mucha (>20)'
 
 
 def orden_version(v):
+    """Version 'a.b' como entero ordenable."""
     a, b = v.split('.')
     return int(a) * 100 + int(b)
 
 
 def escribir(ruta, encabezado, filas):
+    """Escribe un CSV con encabezado."""
     with open(ruta, 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(encabezado)
@@ -234,6 +249,7 @@ def escribir(ruta, encabezado, filas):
 
 
 def main():
+    """CLI: ajusta, valida y exporta."""
     plano, salida = Path(sys.argv[1]), Path(sys.argv[2])
     hipoteticos = []
     resto = sys.argv[3:]

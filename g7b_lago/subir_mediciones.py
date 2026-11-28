@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Sube al lago las mediciones g7b.medicion/1 de una carpeta (reales a bronce/sonda, sinteticas a sintetico/sonda).
 """Sube al lago las mediciones de la sonda (``g7b.medicion/1``) que estén en una carpeta.
 
     python -m g7b_lago.subir_mediciones resultados
@@ -19,6 +20,7 @@ CONTRATO = "g7b.medicion/1"
 
 
 def subir(carpeta, lago, salida=print):
+    """Valida contrato y sube cada JSON; devuelve el resumen."""
     resumen = {"subidas": 0, "ya_existian": 0, "rechazadas": 0, "incompletas": 0}
     for archivo in sorted(glob.glob(os.path.join(carpeta, "*.json"))):
         nombre = os.path.basename(archivo)
@@ -33,6 +35,7 @@ def subir(carpeta, lago, salida=print):
             salida(f"rechazada {nombre}: contrato {medicion.get('contrato')!r}, se esperaba {CONTRATO}")
             resumen["rechazadas"] += 1
             continue
+        # [REVISION-BUG] (baja) Si 'fecha' no es texto, el recorte [:10] falla; y en la linea 43 'equipo' = None -> AttributeError.
         dia = (medicion.get("fecha") or date.today().isoformat())[:10]
         zona = "sintetico" if medicion.get("sintetico", True) else "bronce"  # sin la marca, se trata como sintética
         ruta = f"{zona}/sonda/{dia}/{nombre}"
@@ -48,6 +51,7 @@ def subir(carpeta, lago, salida=print):
 
 
 def main(argv=None):
+    """CLI de subir_mediciones."""
     p = argparse.ArgumentParser(prog="subir_mediciones")
     p.add_argument("carpeta", nargs="?", default="resultados")
     opciones = p.parse_args(argv)

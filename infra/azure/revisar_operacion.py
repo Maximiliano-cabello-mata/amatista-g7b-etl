@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Diagnostico de solo lectura del Job de Azure y sus logs (Log Analytics) via Azure CLI.
 """Diagnostico de solo lectura; Azure CLI autenticada, sin extensiones ni SDK extra."""
 import argparse
 import json
@@ -6,6 +7,8 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
+# [REVISION-SEGURIDAD] (baja) Id de suscripcion de Azure fijo en el codigo (no es secreto, pero es un identificador
+# de la cuenta; tambien en consolidar_azure via import). Considerar leerlo del entorno.
 SUBSCRIPTION = "04408599-cf01-476f-9bab-6c57566a15a4"
 GROUP = "g7b"
 JOB = "g7b-smoke-laboratorio"
@@ -16,10 +19,12 @@ TABLES = ("ContainerAppConsoleLogs_CL", "ContainerAppSystemLogs_CL",
 
 
 class RevisionError(Exception):
+    """Error de revision con codigo legible (sin datos sensibles)."""
     pass
 
 
 def az(*args, timeout_seconds=90):
+    """Ejecuta az ... --output json y devuelve el JSON; RevisionError con un codigo si falla."""
     try:
         result = subprocess.run(["az", *args, "--output", "json", "--only-show-errors"],
                                 capture_output=True, text=True, timeout=timeout_seconds, check=False)
@@ -44,15 +49,18 @@ def az(*args, timeout_seconds=90):
 
 
 def get(resource, api, query):
+    """GET a ARM con api-version y consulta JMESPath."""
     return az("rest", "--method", "get", "--url", f"{ARM}{resource}?api-version={api}",
               "--query", query)
 
 
 def emit(label, data):
+    """Imprime una linea 'ETIQUETA {json}'."""
     print(label + " " + json.dumps(data, ensure_ascii=False, sort_keys=True), flush=True)
 
 
 def instant(value):
+    """Fecha ISO con zona -> datetime UTC."""
     try:
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if dt.tzinfo is None:
@@ -63,6 +71,7 @@ def instant(value):
 
 
 def select_execution(executions, requested=None):
+    """Ejecucion pedida o la mas reciente."""
     if requested:
         if not re.fullmatch(re.escape(JOB) + r"-[a-z0-9]+", requested):
             raise RevisionError("NOMBRE_DE_EJECUCION_INVALIDO")
@@ -78,6 +87,7 @@ def select_execution(executions, requested=None):
 
 def log_query(table, execution, start, end):
     # Una tabla por consulta: una tabla ausente no oculta errores de las demas.
+    """Consulta KQL de una tabla para una ejecucion."""
     if table not in TABLES or not re.fullmatch(re.escape(JOB) + r"-[a-z0-9]+", execution):
         raise RevisionError("CONSULTA_INVALIDA")
     return f"""{table}
@@ -94,6 +104,7 @@ def log_query(table, execution, start, end):
 
 
 def query_logs(workspace, query, start, end):
+    """Ejecuta una consulta KQL y devuelve su unica fila."""
     data = az("rest", "--method", "post", "--url",
               f"https://api.loganalytics.io/v1/workspaces/{workspace}/query",
               "--resource", "https://api.loganalytics.io", "--body",
@@ -108,6 +119,7 @@ def query_logs(workspace, query, start, end):
 
 
 def main(argv=None):
+    """Revision completa; 0 si se encontro el marcador y la ejecucion fue exitosa."""
     parser = argparse.ArgumentParser(description="Revision Azure de solo lectura, sin lanzar trabajos")
     parser.add_argument("--ejecucion", help="Por defecto recupera la mas reciente desde Azure")
     args = parser.parse_args(argv)

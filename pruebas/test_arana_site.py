@@ -16,6 +16,7 @@ from motor_extraccion.spiders.paginas import PaginasSpider
 
 
 def test_arana_site_indice_y_cita():
+    """Prueba: arana site indice y cita."""
     url = "https://test.invalid/docs/index.html"
     arana = PaginasSpider(urls=json.dumps([url]), version="4.5", seguir="1", fuente="f")
     arana.crawler = Mock()
@@ -36,6 +37,7 @@ def test_arana_site_indice_y_cita():
 
 
 def test_arana_site_frontera_y_tunel():
+    """Prueba: arana site frontera y tunel."""
     filas = [("https://host.test/b/blur", "blur threshold", "blur sampling"),
              ("https://host.test/b/about", "About", "other")]
     notas = list(puntuar_enlaces(filas, {"blur", "threshold"}, 0.5))
@@ -61,6 +63,7 @@ def test_arana_site_frontera_y_tunel():
 
 
 def test_arana_site_calibraciones_independientes():
+    """Prueba: arana site calibraciones independientes."""
     filas = [{"modelo": MODELO, "fuente": "manual", "revisor": "test", "id": str(i),
               "url": f"https://host.test/{i}", "util": True} for i in range(20)]
     filas.append({**filas[0], "modelo": MODELO_SITE, "util": False})
@@ -74,12 +77,14 @@ def test_arana_site_calibraciones_independientes():
     (["paginas_laboratorio"], True), (["blender_docs", "blender_docs"], True),
 ])
 def test_arana_site_cupo_del_proyecto(activos, bloquear):
+    """Prueba: arana site cupo del proyecto."""
     proyecto = Mock()
     proyecto.jobs.iter.return_value = [{"key": str(i), "spider": a} for i, a in enumerate(activos)]
     assert bool(en_curso(proyecto, "paginas")) == bloquear
 
 
 def test_arana_site_catalogo_operativo():
+    """Prueba: arana site catalogo operativo."""
     fuente = catalogo.por_id(catalogo.cargar())["blender-compositor-45"]
     arana, argumentos = argumentos_zyte(fuente, [fuente["sensor"]["url"]])
     assert fuente["activa"] and arana == "paginas"
@@ -88,10 +93,12 @@ def test_arana_site_catalogo_operativo():
     assert spider.max_paginas == 64
 
 def test_arana_site_quita_plantilla_y_repite_con_referencia():
+    """Prueba: arana site quita plantilla y repite con referencia."""
     from motor_extraccion.site import ModeloSite
 
     modelo = ModeloSite()
     def evaluar(texto, titulo, url):
+        """Funcion auxiliar (doble o utilidad de prueba): evaluar."""
         frag = {"fragmento_id": "f", "url": url, "programa": "blender", "version": "4.5",
                 "titulo": titulo, "jerarquia": [titulo], "bloques": [{"tipo": "parrafo", "texto": texto}]}
         item = modelo.anotar({"fuente": "f", "fragmentos": [frag]})
@@ -108,6 +115,7 @@ def test_arana_site_quita_plantilla_y_repite_con_referencia():
     assert evaluar(cita.replace("faster", "slower"), "Transform", "c")["decision"] == "candidato"
 
 def test_arana_site_separa_censo_y_calibracion_del_lote():
+    """Prueba: arana site separa censo y calibracion del lote."""
     from g7b_ingesta.calidad_documental import AUDITORIA
 
     informe = json.loads((AUDITORIA.parent / "resultados-site-4.1.json").read_text(encoding="utf8"))

@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Modelo de costos v0: tabla de medianas del cubo por (nivel, prueba, perfil); 'sin_datos' si no hay celda.
 """Modelo de costos: cuánto le cuesta a un equipo una operación 3D (FICHAS_TECNICAS 2.4).
 
 v0, honesto: una TABLA de medianas del cubo por (nivel, prueba, perfil). Si una celda no tiene
@@ -27,11 +28,13 @@ OPERACIONES = {
 
 
 def catalogo():
+    """Catalogo de operaciones (g7b.operacion/1)."""
     return {"contrato": OPERACION, "operaciones": OPERACIONES}
 
 
 @dataclass
 class Estimacion:
+    """Estimacion de costo de una operacion."""
     operacion: str
     nivel: str
     perfil: str | None
@@ -41,6 +44,7 @@ class Estimacion:
     fuente: str                 # cubo | sin_datos
 
     def como_dict(self):
+        """Copia del dict de la estimacion."""
         return self.__dict__.copy()
 
 
@@ -48,10 +52,12 @@ class TablaCostos:
     """Medianas medidas por (nivel, prueba, perfil)."""
 
     def __init__(self, celdas=None):
+        """Guarda las celdas."""
         self.celdas = celdas or {}     # (nivel, prueba, perfil) → (mediana, n, unidad)
 
     @classmethod
     def desde_cubo(cls, con):
+        """Construye la tabla con las mediciones aceptadas de la sonda."""
         filas = con.execute(
             "SELECT prueba, perfil, unidad, valor, dispositivo FROM v_mediciones_aceptadas WHERE fuente = 'sonda'"
         ).fetchall()
@@ -71,6 +77,7 @@ class TablaCostos:
         return cls(celdas)
 
     def estimar(self, operacion, equipo, perfil=None):
+        """Estimacion para una operacion, equipo (nivel o huella) y perfil."""
         if operacion not in OPERACIONES:
             raise KeyError(f"operación desconocida: {operacion}")
         nivel = equipo if equipo in NIVELES else clasificar(

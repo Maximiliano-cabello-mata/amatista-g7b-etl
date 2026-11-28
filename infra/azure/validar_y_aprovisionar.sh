@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [REVISION 2026-11-27] What-if de g7b-control-privado.bicep y, solo con G7B_APROVISIONAR=si, despliegue de laboratorio.
 # PREVISUALIZACION SEGURA EN AZURE CLOUD SHELL.
 # No crea ni modifica recursos a menos que G7B_APROVISIONAR=si.
 # Requiere rotar primero la clave utilizada para firmar la SAS expuesta.

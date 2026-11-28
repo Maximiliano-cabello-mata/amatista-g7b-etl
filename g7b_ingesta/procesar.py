@@ -1,3 +1,6 @@
+# [REVISION 2026-11-27] Bronce -> plata: pasa cada registro de bronce por el embudo de calidad y reevalua si cambian las reglas.
+# Entradas: lago Azure (bronce/), fuentes/catalogo.yml, fuentes/taxonomia.yml, auditoria documental.
+# Salidas: plata/{aceptados,revision,rechazados}/..., control/procesados.json, indice_embudo.json, embudo.json.
 """Bronce → plata: cada registro pasa por el embudo (embudo.py), y se vuelve a pasar si las reglas cambian.
 
     python -m g7b_ingesta.procesar
@@ -59,6 +62,7 @@ def fuente_de(ruta, registro, fuentes=None):
 
 
 def _fuente_de_ruta(ruta):
+    """Id de fuente deducido de la ruta de bronce (las de Zyte se traducen con ARANAS)."""
     partes = ruta.split("/")
     if len(partes) > 2 and partes[1] == "zyte":
         return ARANAS.get(partes[2]) or partes[2]
@@ -81,6 +85,7 @@ def huella_reglas(fuente, taxonomia):
 
 
 def _salidas(ruta):
+    """Rutas de plata (por estado) que corresponden a un archivo de bronce."""
     partes = ruta.split("/")
     destino = "/".join(partes[1:-1])  # <fuente>/<fecha> (o zyte/<araña>/<fecha>)
     return {estado: f"plata/{carpeta}/{destino}/{posixpath.basename(ruta)}" for estado, carpeta in CARPETAS.items()}
@@ -129,6 +134,7 @@ def a_documento(registro, lago, fuente):
         for e in modelo["eventos"]:
             if e["decision"] != "candidato":
                 continue
+            # [REVISION-BUG] KeyError si un evento cita un fragmento que no viene en registro['fragmentos'] (bronce corrupto).
             f = fragmentos[e["fragmento"]]
             bloque = f["bloques"][e["bloque"]]
             citas.append({k: e[k] for k in ("id", "fragmento", "bloque", "url", "destinos")})
@@ -191,6 +197,7 @@ def pendientes_de(lago, fuentes, taxonomia, procesados, solo_fuente=None, lote=N
 
 def procesar(lago, catalogo, taxonomia, simulacro=False, salida=print, solo_fuente=None, lote=None,
              forzar=False, reevaluar=True):
+    """Evalua los archivos de bronce pendientes y escribe plata e indices de control. Devuelve conteos por estado."""
     fuentes = cat.por_id(catalogo)
     procesados = lago.leer_json(PROCESADOS, por_omision={}) or {}
     indice = Indice.desde_dict(lago.leer_json(INDICE))
@@ -262,6 +269,8 @@ def procesar(lago, catalogo, taxonomia, simulacro=False, salida=print, solo_fuen
             lago.escribir_json(PUBLICADOS, publicados)
         # Orden pensado para interrupciones: primero índice y conteos, al final «procesado». Si se corta
         # antes, el archivo se reevalúa y _retirar_anterior descuenta lo que alcanzó a dejar.
+        # [REVISION-OPTIMIZAR] Se reescriben indice_embudo.json, embudo.json y procesados.json COMPLETOS tras cada archivo:
+        # con miles de archivos de bronce el costo crece O(N^2). Es a proposito (tolerancia a cortes); considerar escribir cada K archivos.
         lago.escribir_json(INDICE, indice.como_dict())
         lago.escribir_json(CONTEOS, conteos)
         previo = procesados.get(ruta) or {}
@@ -285,6 +294,7 @@ def _sin_numeros(motivo):
 
 
 def _jsonl_gz(docs):
+    """Serializa documentos como JSON Lines comprimido con gzip (mtime=0: salida determinista)."""
     import gzip
     import io
 
@@ -296,6 +306,7 @@ def _jsonl_gz(docs):
 
 
 def main(argv=None):
+    """CLI de procesar. Devuelve el dict de totales."""
     p = argparse.ArgumentParser(prog="procesar")
     p.add_argument("--simulacro", action="store_true")
     p.add_argument("--fuente", help="solo los archivos de esta fuente")

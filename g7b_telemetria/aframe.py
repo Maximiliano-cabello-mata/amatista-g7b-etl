@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Resume ventanas manuales de la sonda A-Frame (amatista.sonda_aframe/1) y las sube al lago.
 """Mediciones manuales de cadencia en una escena activa en primer plano."""
 from collections import Counter
 import json
@@ -11,6 +12,7 @@ CAMPOS = {"contrato", "fecha", "version", "entorno", "carga", "intervalos_ms", "
 
 
 def resumir(dato):
+    """Valida una ventana y calcula fps, p50 y p95."""
     if not isinstance(dato, dict) or set(dato) != CAMPOS or dato["contrato"] != "amatista.sonda_aframe/1":
         raise ValueError("campos o contrato no admitidos")
     fecha(dato["fecha"])
@@ -39,6 +41,7 @@ def resumir(dato):
 
 
 def capturar(entrada, lago, salida):
+    """Procesa archivos de la sonda A-Frame; sube y verifica en el lago."""
     if entrada is None:
         return {"en_espera": True, "motivo": "esperando archivo manual de A-Frame"}
     if not entrada.exists():
@@ -49,6 +52,7 @@ def capturar(entrada, lago, salida):
     vistas = set()
     for ruta in rutas:
         try:
+            # [REVISION-BUG] (baja) Usa MAX_LINEA (pensado para una linea de JSONL) como tope de tamano de archivo.
             if ruta.stat().st_size > MAX_LINEA:
                 raise ValueError("archivo demasiado grande")
             dato = json.loads(ruta.read_bytes())

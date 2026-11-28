@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Configuracion de Scrapy (local y Zyte). Los nombres en MAYUSCULAS los lee Scrapy (no son codigo muerto).
 # Configuración de Scrapy para G7B (local y en Zyte Scrapy Cloud).
 # Los pipelines se declaran aquí: ya no hace falta pegarlos en los Raw Settings de Zyte.
 import os
@@ -10,6 +11,8 @@ except ImportError:
     pass
 
 BOT_NAME = "motor_extraccion"
+# [REVISION-ROTO] (baja) SPIDER_MODULES no incluye motor_extraccion.spiders.manual_sphinx: 'scrapy crawl manual_sphinx'
+# no encuentra la arana (Scrapy solo registra clases definidas en los modulos listados). procesar.ARANAS la menciona.
 SPIDER_MODULES = ["motor_extraccion.spiders.paginas", "motor_extraccion.spiders.blender_docs"]
 NEWSPIDER_MODULE = "motor_extraccion.spiders"
 

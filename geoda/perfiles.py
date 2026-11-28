@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Perfiles de ajustes por nivel y version (g7b.perfil/1): medidos en el cubo o reglas base.
 """Consultar: perfiles de ajustes por nivel y versión de Blender (contrato g7b.perfil/1).
 
 Dos fuentes, en este orden:
@@ -50,6 +51,7 @@ def _serie(version):
 
 
 def _perfil_base(nivel):
+    """Perfil de regla base para un nivel."""
     b = BASE[nivel]
     return {"nivel": nivel, "programa": b["programa"], "version": b["version"], "perfil": b["perfil"],
             "motor": b["motor"], "ajustes": dict(AJUSTES[b["perfil"]]), "estado": "base",
@@ -86,7 +88,9 @@ def leer_cubo(con):
     return salida, sin_nivel
 
 
+# [REVISION-MUERTO] _mediana duplica la de geoda/costos.py (y statistics.median).
 def _mediana(valores):
+    """Mediana de una lista no vacia."""
     v = sorted(valores)
     n = len(v)
     return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2

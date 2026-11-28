@@ -1,3 +1,4 @@
+# [REVISION 2026-11-27] Recolector de telemetria de Amatista: corre cada fuente de telemetria del catalogo y deja un informe.
 """Recolector manual de Amatista. Un informe de cobertura por ejecución."""
 import argparse
 from collections import Counter
@@ -7,12 +8,14 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from g7b_ingesta import catalogo as cat
+# [REVISION-OPTIMIZAR] Importa geodar.__main__ (el modulo CLI) para obtener COLECTORES: acopla paquetes; moverlos a un modulo propio.
 from geodar.__main__ import COLECTORES
 from . import aframe
 from . import capturar as cap
 
 
 def guardar(ruta, dato):
+    """Escritura atomica del JSON canonico."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=ruta.parent, delete=False) as f:
         temporal = Path(f.name)
@@ -29,6 +32,7 @@ def sondas(carpeta, lago, salida, limite):
     lotes = set()
 
     def recibir(dato):
+        """Valida y captura una medicion; devuelve su estado."""
         try:
             cap.sonda(dato)
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
@@ -87,6 +91,7 @@ def sondas(carpeta, lago, salida, limite):
 
 def recopilar(catalogo, salida, limite=1000, carpeta=None, snapshot=None, caniuse=None, lago=None, solo=None,
               entrada_aframe=None):
+    """Corre las fuentes de telemetria y escribe informe.json."""
     if not 1 <= limite <= cap.MAX_LIMITE:
         raise ValueError("límite fuera del rango admitido")
     fuentes = cat.por_destino(catalogo, "telemetria")
@@ -140,6 +145,7 @@ def recopilar(catalogo, salida, limite=1000, carpeta=None, snapshot=None, canius
 
 
 def main(argv=None):
+    """CLI; devuelve 1 si hubo fallas."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--sondas", type=Path, help="carpeta de JSON generados por la sonda propia")
     p.add_argument("--aframe", type=Path, help="archivo o carpeta de la sonda manual de A-Frame")

@@ -41,6 +41,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (vars.G7B_INGESTA_ACTIVA == 'true' || (vars.G7B_INGESTA_ACTIVA == '' && github.repository == 'Maximiliano-cabello-mata/amatista-g7b-etl')) }}
     runs-on: ubuntu-latest
     env:
+      # [REVISION-SEGURIDAD] (baja) MONGO_URI a nivel de job: queda disponible para todos los pasos, incluido el
+      # que solo procesa. Moverlo al paso de publicar.
       MONGO_URI: ${{ secrets.MONGO_URI }}
     timeout-minutes: 60
     steps:

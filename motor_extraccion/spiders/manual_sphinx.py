@@ -1,3 +1,5 @@
+# [REVISION 2026-11-27] Arana estructurada para manuales Sphinx: recorre por inventario (objects.inv) o por enlaces y extrae
+# contenido, propiedades, codigo y fragmentos por pagina.
 """Araña estructurada para manuales hechos con Sphinx (Blender, Godot y otros), en varias versiones.
 
 Recorre cada sección completa (todas sus páginas, no solo el índice) y por página guarda, en orden:
@@ -43,15 +45,18 @@ _BLOQUES = (".//h2 | .//h3 | .//p[not(ancestor::li or ancestor::dd or ancestor::
 
 
 def limpio(texto):
+    """Texto sin simbolos de ancla y con espacios simples."""
     return _ESPACIOS.sub(" ", (texto or "").replace("¶", "").replace("\uf0c1", "")).strip()
 
 
 def texto_de(selector, sin_pre=True):
+    """Texto de un selector (sin <pre> por omision)."""
     partes = selector.xpath(".//text()[not(ancestor::pre)]" if sin_pre else ".//text()").getall()
     return limpio(" ".join(partes))
 
 
 class ManualSphinxSpider(scrapy.Spider):
+    """Arana generica para manuales Sphinx en varias versiones."""
     name = "manual_sphinx"
     guardar_en_mongo = False
 
@@ -65,6 +70,7 @@ class ManualSphinxSpider(scrapy.Spider):
     def __init__(self, fuente=None, base=None, versiones=None, secciones=None, max_paginas="3000",
                  anclas_objetivo=None, modo="inventario", max_por_version="0",
                  *args, **kwargs):
+        """Lee los argumentos de la arana (JSON) y prepara contadores."""
         super().__init__(*args, **kwargs)
         self.fuente = fuente or self.fuente_por_omision
         self.base = (base or self.base).rstrip("/") + "/"
@@ -86,10 +92,12 @@ class ManualSphinxSpider(scrapy.Spider):
         self._contenidos = {}  # (versión, hash_contenido) -> primera url con ese contenido
 
     async def start(self):  # Scrapy 2.13 o más nuevo
+        """Inicio para Scrapy 2.13+."""
         for peticion in self.start_requests():
             yield peticion
 
     def start_requests(self):  # Scrapy 2.11 (el stack de Zyte)
+        """Peticiones iniciales por version."""
         for orden, version in enumerate(self.versiones):
             if self.modo == "inventario":
                 # Prioridad decreciente: las versiones se recorren en el orden pedido, no mezcladas.
@@ -100,6 +108,7 @@ class ManualSphinxSpider(scrapy.Spider):
                 yield from self.por_enlaces(version)
 
     def por_enlaces(self, version):
+        """Peticiones de las secciones en modo enlaces."""
         raiz = f"{self.base}{version}/"
         for seccion in self.secciones:
             carpeta = seccion.rsplit("/", 1)[0] + "/" if "/" in seccion else ""
@@ -107,11 +116,13 @@ class ManualSphinxSpider(scrapy.Spider):
                 "version": version, "seccion": carpeta.rstrip("/") or seccion, "prefijo": raiz + carpeta})
 
     def _estadistica(self, clave, valor=1, fijar=False):
+        """Incrementa o fija una estadistica del trabajo."""
         if getattr(self, "crawler", None):
             stats = self.crawler.stats
             stats.set_value(clave, valor) if fijar else stats.inc_value(clave, valor)
 
     def parse_inventario(self, response, version):
+        """Pide las paginas del inventario dentro de las secciones."""
         try:
             inventario = leer(response.body)
         except Exception as error:  # ValueError o zlib.error: archivo que no es un inventario válido
@@ -132,21 +143,25 @@ class ManualSphinxSpider(scrapy.Spider):
                                  cb_kwargs={"version": version, "seccion": seccion, "prefijo": None})
 
     def sin_inventario(self, failure):
+        """Sin objects.inv: recorre por enlaces."""
         version = failure.request.meta["version"]
         self.logger.warning("sin objects.inv para %s (%s): se recorre por enlaces", version, failure.value)
         self._estadistica("g7b/sin_inventario")
         yield from self.por_enlaces(version)
 
     def pagina_fallida(self, failure):
+        """Cuenta una pagina fallida."""
         self._estadistica(f"g7b/fallidas/{failure.request.meta.get('version', '?')}")
 
     def closed(self, reason):
+        """Registra la cobertura por version."""
         for version, esperadas in self.esperadas.items():
             extraidas = self.extraidas.get(version, 0)
             self.logger.info("cobertura %s: %s de %s páginas del inventario (%s)", version, extraidas, esperadas,
                              reason)
 
     def parse_pagina(self, response, version, seccion, prefijo):
+        """Extrae la pagina, marca duplicados y (modo enlaces) sigue enlaces."""
         if "html" not in response.headers.get("Content-Type", b"").decode("latin-1"):
             return
         if self.paginas >= self.max_paginas:
@@ -185,6 +200,7 @@ class ManualSphinxSpider(scrapy.Spider):
                                      cb_kwargs={"version": version, "seccion": seccion, "prefijo": prefijo})
 
     def extraer(self, response, version, seccion):
+        """Documento estructurado de una pagina, o None si no hay contenido."""
         contenedor = None
         for css in _CONTENEDORES:
             encontrado = response.css(css)
