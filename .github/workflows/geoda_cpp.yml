@@ -1,0 +1,33 @@
+name: Geoda C++17
+
+on:
+  pull_request:
+    paths:
+      - 'geoda/nativo/**'
+      - '.github/workflows/geoda_cpp.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'geoda/nativo/**'
+      - '.github/workflows/geoda_cpp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configurar
+        run: cmake -S geoda/nativo -B build/geoda -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Compilar
+        run: cmake --build build/geoda --config Release
+      - name: Probar
+        working-directory: build/geoda
+        run: ctest -C Release --output-on-failure
