@@ -5,13 +5,13 @@
   },
   "contrato": "g7b.geoda.estado/1",
   "cubo": {
-    "aceptadas": 17,
-    "mediciones": 63019,
+    "aceptadas": 24,
+    "mediciones": 242962,
     "recomendaciones_habilitadas": false,
-    "revision": 63002,
-    "version": "20261120T005755Z-9c2cbae9428e"
+    "revision": 242938,
+    "version": "20261201T002519Z-c7733588b7d3"
   },
   "nota": "El conocimiento extraído no equivale a mediciones; se usan perfiles locales base.",
   "perfiles": [],
-  "version": "20261120T005755Z-9c2cbae9428e"
+  "version": "20261201T002519Z-c7733588b7d3"
 }
