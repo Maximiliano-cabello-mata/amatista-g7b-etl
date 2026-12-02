@@ -15,6 +15,20 @@ ctest -C Release --output-on-failure
 
 Para integrarla desde un proyecto CMake, añade `geoda/nativo` con `add_subdirectory` y enlaza el consumidor con `Geoda::controlador`. Es una biblioteca de cabeceras con memoria fija para los tiempos y funciona sin conexión.
 
+### Prueba de la biblioteca dentro de Blender
+
+El objetivo `geoda_vista` compila el controlador como biblioteca compartida. Su interfaz C está en `include/geoda/vista_v1.h`. El adaptador `blender/vista.py` lo carga con `ctypes` desde una ruta explícita. El cálculo del P95 y la decisión los ejecuta el mismo código C++17 que cubren las pruebas del controlador.
+
+Desde la raíz, después de compilar, ejecuta `cmake --install build/geoda --config Release --prefix build/distribucion`. Abre una instancia de prueba con ventana:
+
+```sh
+blender --factory-startup --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- build/distribucion/lib/libgeoda_vista.so
+```
+
+En Windows usa `build/distribucion/lib/geoda_vista.dll`. Esta instancia gira la vista de inicio medio grado por paso y termina por sí sola. La predicción de esta prueba es obtener 120 intervalos a partir de 121 dibujos de la misma órbita y una abstención por faltar el recorrido ajustado y el restaurado. El P95 incluye la cadencia del controlador de la prueba y de los eventos de Blender. Mide el intervalo entre dibujos observados por el callback. La presentación en el monitor y el rendimiento de un equipo N1 o N2 necesitan mediciones propias.
+
+CTest ejecuta además los casos deterministas de la interfaz compilada con Python 3. Las entradas sintéticas permiten verificar los tres resultados y los motivos ante pérdida de detalle, una pausa nueva, restauración inválida o datos insuficientes. Las mediciones de un render final de Cycles pertenecen a otro tipo de ensayo y no proporcionan los intervalos de la vista.
+
 ## Del cuadro a la decisión
 
 1. El adaptador comprueba la acción que propone Geoda, la versión de Blender y los requisitos de la práctica. Prepara una captura por vista. Entrega a `CapturaVista::registrar(marca_us, contexto, en_movimiento)` una marca monotónica en microsegundos por cuadro observado. La primera marca inicia la ventana. Cada una de las 120 siguientes aporta un intervalo.

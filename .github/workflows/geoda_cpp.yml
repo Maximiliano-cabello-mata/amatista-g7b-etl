@@ -31,3 +31,19 @@ jobs:
       - name: Probar
         working-directory: build/geoda
         run: ctest -C Release --output-on-failure
+      - name: Preparar biblioteca
+        run: cmake --install build/geoda --config Release --prefix build/distribucion
+      - name: Probar una órbita en Blender con pantalla virtual
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender xvfb xauth
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a blender --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
+      - name: Conservar biblioteca de laboratorio
+        uses: actions/upload-artifact@v4
+        with:
+          name: geoda-vista-${{ matrix.os }}
+          path: |
+            build/distribucion/lib/*.dll
+            build/distribucion/lib/*.so
+          if-no-files-found: error
