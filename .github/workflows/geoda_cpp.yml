@@ -33,14 +33,22 @@ jobs:
         run: ctest -C Release --output-on-failure
       - name: Preparar biblioteca
         run: cmake --install build/geoda --config Release --prefix build/distribucion
+      - name: Preparar Blender 4.5 LTS
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: |
+          base=https://download.blender.org/release/Blender4.5
+          archivo=blender-4.5.0-linux-x64.tar.xz
+          curl --fail --location --retry 2 --max-time 150 --remote-name "$base/$archivo"
+          curl --fail --location --retry 2 --max-time 30 --remote-name "$base/blender-4.5.0.sha256"
+          awk -v nombre="$archivo" '$2 == nombre || $2 == "*"nombre' blender-4.5.0.sha256 | sha256sum -c -
+          tar xf "$archivo"
       - name: Probar una órbita en Blender con pantalla virtual
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender xvfb xauth
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a blender --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
       - name: Conservar biblioteca de laboratorio
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: geoda-vista-${{ matrix.os }}
           path: |
