@@ -47,6 +47,8 @@ CTest ejecuta además los casos deterministas de la interfaz compilada con Pytho
 
 Los umbrales son hipótesis para ensayos locales. Una práctica de iluminación requiere su propio indicador visual. El ensayo sintético de [captura](tests/captura.cpp) usa 40 ms → 32.4 ms → 40 ms, comprueba la decisión y después introduce una pausa de 180 ms en el último bloque. Los [casos de decisión](tests/controlador.cpp) cubren los límites y las abstenciones.
 
+La [bitácora de ensayos en Blender](../laboratorio/2026-12-01/README.md) conserva las mediciones, los scripts, los binarios y las imágenes que respaldan estos resultados.
+
 ## Integración pendiente
 
 La primera medición física requiere instrumentar el complemento de Blender con ventana, identificar qué evento corresponde al cuadro observado y medir el costo de captura. La [sonda de G7B](../../sonda/g7b_sonda.py) entrega hoy el promedio de un bloque de redibujados. Para calcular este P95 hacen falta los intervalos individuales. La recomendación queda local al experimento; la publicación de evidencia pasa por el flujo de G7B. [Diseño acordado](../../docs/GEODA_RESPONSABILIDADES.md).

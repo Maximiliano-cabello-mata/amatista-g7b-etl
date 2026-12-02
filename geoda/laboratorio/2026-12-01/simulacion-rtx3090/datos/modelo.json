@@ -1,0 +1,42 @@
+{
+  "base_log": 4.493765245469129,
+  "base_samples_min": 89.45764253323041,
+  "lambda": 2.0,
+  "filas_snapshot": 1050146,
+  "filas_usadas": 1050137,
+  "combinaciones_medidas": 56458,
+  "dispositivos": 3421,
+  "combinaciones_posibles": 174471,
+  "validacion": {
+    "A_combinaciones_al_azar": {
+      "n": 11210,
+      "error_mediano_pct": 13.269791521071223,
+      "dentro_25pct": 0.7137377341659232,
+      "dentro_50pct": 0.8732381801962533
+    },
+    "A_referencia_promedio_dispositivo": {
+      "n": 11210,
+      "error_mediano_pct": 31.53360255692063,
+      "dentro_25pct": 0.3806422836752899,
+      "dentro_50pct": 0.8059768064228368
+    },
+    "B_dispositivo_en_version_nueva": {
+      "n": 10791,
+      "error_mediano_pct": 13.342610479030114,
+      "dentro_25pct": 0.7051246409044574,
+      "dentro_50pct": 0.8688722083217496
+    },
+    "C2_nunca_medido_por_caracteristicas": {
+      "n": 11041,
+      "error_mediano_pct": 63.99147212652358,
+      "dentro_25pct": 0.18675844579295353,
+      "dentro_50pct": 0.3816683271442804
+    },
+    "C_dispositivo_nunca_medido_por_nombre": {
+      "n": 11041,
+      "error_mediano_pct": 28.465618625626732,
+      "dentro_25pct": 0.4514989584276787,
+      "dentro_50pct": 0.7259306222262476
+    }
+  }
+}
