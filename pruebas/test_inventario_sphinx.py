@@ -223,7 +223,7 @@ def test_vigilar_pasa_las_versiones_y_no_lanza_dos_recorridos():
     """Prueba: vigilar pasa las versiones y no lanza dos recorridos."""
     from g7b_ingesta.vigilar import ESTADO, vigilar
 
-    inventarios = {"5.2": ["a.html"], "4.5": ["a.html"], "3.6": ["a.html"]}
+    inventarios = {"5.3": ["a.html"], "5.2": ["a.html"], "4.5": ["a.html"], "3.6": ["a.html"]}
     lago, zyte = LagoMinimo(), ZyteConTrabajos(activos=[("blender_docs", "883618/2/9")])
     # Hay un recorrido en curso: no se lanza otro y el cambio queda pendiente para la próxima vuelta.
     bitacora = vigilar(_catalogo(), lago, obtener=servidor(inventarios), zyte=zyte, proyecto_id="883618",
@@ -236,7 +236,7 @@ def test_vigilar_pasa_las_versiones_y_no_lanza_dos_recorridos():
                        ahora=HOY + timedelta(days=1), salida=lambda *_: None)
     assert bitacora[0]["accion"] == "zyte: trabajo 883618/2/1"
     arana, argumentos = zyte.lanzados[0]
-    assert arana == "blender_docs" and json.loads(argumentos["versiones"]) == ["5.2", "4.5", "3.6"]
+    assert arana == "blender_docs" and json.loads(argumentos["versiones"]) == ["5.3", "5.2", "4.5", "3.6"]
     assert argumentos["max_por_version"] == "2500"
     # Y al otro día, sin cambios, nada.
     assert vigilar(_catalogo(), lago, obtener=servidor(inventarios), zyte=zyte, proyecto_id="883618",

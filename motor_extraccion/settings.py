@@ -18,14 +18,14 @@ NEWSPIDER_MODULE = "motor_extraccion.spiders"
 
 USER_AGENT = "G7B-bot/0.1 (+https://github.com/Maximiliano-cabello-mata/amatista-g7b-etl)"
 
-# Respeto a los servidores: robots.txt, una petición a la vez por dominio y velocidad adaptable.
+# Respeto a los servidores: robots.txt + AutoThrottle adaptable a 4 peticiones concurrentes por dominio.
 ROBOTSTXT_OBEY = True
-CONCURRENT_REQUESTS_PER_DOMAIN = 1
-DOWNLOAD_DELAY = 1.0
+CONCURRENT_REQUESTS_PER_DOMAIN = 4
+DOWNLOAD_DELAY = 0.25
 AUTOTHROTTLE_ENABLED = True
-AUTOTHROTTLE_START_DELAY = 1.0
+AUTOTHROTTLE_START_DELAY = 0.25
 AUTOTHROTTLE_MAX_DELAY = 10.0
-AUTOTHROTTLE_TARGET_CONCURRENCY = 1.0
+AUTOTHROTTLE_TARGET_CONCURRENCY = 4.0
 HTTPCACHE_ENABLED = False
 
 # Las arañas guardan lo crudo en Zyte y de ahí pasa al lago (zyte_a_lago); el embudo filtra después.

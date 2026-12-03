@@ -397,7 +397,7 @@ fuentes:
       version: "5.3"
       prefijo: "https://docs.blender.org/api/5.3/"
       temas: [bpy, bmesh, mathutils, shader, node, volume, principled, eevee, cycles, action, slot, geometry, modifier, mesh, camera, light, render, ffmpeg]
-      max_paginas: 1200
+      max_paginas: 5000
     frecuencia_horas: 168
     dominios: [docs.blender.org]
     activa: true
@@ -421,7 +421,7 @@ fuentes:
       version: "5.3"
       prefijo: "https://developer.blender.org/docs/"
       temas: [cycles, eevee, volume, shader, geometry, nodes, animation, action, slotted, python, api, render, lighting, compositor, mesh, bmesh]
-      max_paginas: 600
+      max_paginas: 2000
     frecuencia_horas: 168
     dominios: [developer.blender.org]
     activa: true
@@ -444,7 +444,7 @@ fuentes:
       seguir: true
       prefijo: "https://threejs.org/manual/"
       temas: [lighting, shadows, materials, pbr, camera, shader, postprocessing, fog, texture, animation, gltf, webgl, webgpu, performance]
-      max_paginas: 400
+      max_paginas: 1000
     frecuencia_horas: 168
     dominios: [threejs.org]
     activa: true
@@ -467,9 +467,78 @@ fuentes:
       seguir: true
       prefijo: "https://openusd.org/release/"
       temas: [usd, stage, layer, prim, materialx, hydra, render, lighting, camera, geometry, mesh, animation, variant, composition]
-      max_paginas: 500
+      max_paginas: 2000
     frecuencia_horas: 168
     dominios: [openusd.org]
+    activa: true
+
+  - id: openvdb-docs
+    nombre: Documentación oficial de OpenVDB (volumetría, humo, nubes, grids, simulación)
+    tipo: documentacion
+    programa: general
+    familia: F5
+    destino: documentos
+    licencia: MPL-2.0
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P5, P6]
+    sensor: {tipo: pagina, url: "https://www.openvdb.org/documentation/doxygen/"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://www.openvdb.org/documentation/doxygen/"
+      temas: [volume, vdb, grid, smoke, fog, levelset, ray, filter, mesh, voxel, density, transform]
+      max_paginas: 2000
+    frecuencia_horas: 336
+    dominios: [www.openvdb.org]
+    activa: true
+
+  - id: krita-manual
+    nombre: Manual completo de Krita (texturas PBR, mapas normales, color, composición)
+    tipo: documentacion
+    programa: krita
+    familia: F5
+    destino: documentos
+    licencia: GFDL-1.3-or-later
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P2, P5, P6]
+    sensor: {tipo: pagina, url: "https://docs.krita.org/en/"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://docs.krita.org/en/"
+      temas: [color, management, ocio, texture, normal, map, brush, blending, layer, filter, hdr, painting, mask, alpha]
+      max_paginas: 2500
+    frecuencia_horas: 336
+    dominios: [docs.krita.org]
+    activa: true
+
+  - id: babylonjs-docs
+    nombre: Documentación completa de Babylon.js (PBR, clearcoat, sheen, volumetría, cámaras, WebGPU)
+    tipo: documentacion
+    programa: web
+    familia: F5
+    destino: documentos
+    licencia: Apache-2.0
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P3, P5, P6]
+    sensor: {tipo: pagina, url: "https://doc.babylonjs.com/"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://doc.babylonjs.com/"
+      temas: [pbr, material, sheen, clearcoat, transmission, lighting, shadows, volumetric, camera, dof, shader, gltf, webgpu, animation]
+      max_paginas: 2500
+    frecuencia_horas: 336
+    dominios: [doc.babylonjs.com]
     activa: true
 
   - id: godot-docs
