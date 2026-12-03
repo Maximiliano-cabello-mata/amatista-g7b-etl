@@ -18,6 +18,10 @@ on:
         description: "Tamaño de cada lote operativo"
         required: false
         default: "200"
+      exportar_bronce:
+        description: "Exportar corpus completo de bronce (true/false)"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -36,12 +40,16 @@ jobs:
       - name: Lotificar y extraer muestras
         env:
           AZURE_LAGO_URL: ${{ secrets.AZURE_LAGO_URL }}
+          EXPORTAR_BRONCE: ${{ inputs.exportar_bronce }}
         run: |
+          extra=()
+          if [ "$EXPORTAR_BRONCE" = "true" ]; then extra+=(--exportar-bronce); fi
           python -m herramientas.lotificar_lago \
             --prefijo "${{ inputs.prefijo }}" \
             --fecha "${{ inputs.fecha }}" \
             --muestras "${{ inputs.muestras }}" \
             --tamano-lote "${{ inputs.tamano_lote }}" \
+            "${extra[@]}" \
             --salida-dir salidas_lotes
       - name: Publicar artefacto de muestras y lotes
         uses: actions/upload-artifact@v4

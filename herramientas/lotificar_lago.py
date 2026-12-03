@@ -1,11 +1,105 @@
-"""Lotifica documentos del lago (plata/) por fuente/estado y extrae muestras representativas por lote."""
+"""Lotifica documentos del lago (plata/ o bronce/) por fuente y extrae muestras o corpus limpio."""
 import argparse
+import gzip
 import json
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from g7b_ingesta import catalogo as cat
+from g7b_ingesta import procesar as proc
+from g7b_ingesta import texto as tx
 from g7b_lago.lago import Lago
+
+
+def extraer_texto_bronce(registro):
+    """Extrae el texto completo real de un registro crudo de bronce (sin recortar por modelo documental)."""
+    if registro.get("duplicado_de"):
+        return ""
+    if str(registro.get("contenido") or "").strip():
+        return str(registro["contenido"]).strip()
+    partes = []
+    for frag in registro.get("fragmentos") or []:
+        enc = str(frag.get("titulo") or "").strip()
+        if not enc and frag.get("jerarquia"):
+            enc = str(frag["jerarquia"][-1]).strip()
+        cuerpo_frag = str(frag.get("contenido") or "").strip()
+        if cuerpo_frag:
+            partes.append(f"## {enc}\n{cuerpo_frag}" if enc else cuerpo_frag)
+            continue
+        bloques_txt = []
+        for b in frag.get("bloques") or []:
+            bt = str(b.get("texto") or "").strip()
+            if bt:
+                bloques_txt.append(bt)
+        if bloques_txt:
+            unido = "\n\n".join(bloques_txt)
+            partes.append(f"## {enc}\n{unido}" if enc else unido)
+    if partes:
+        return "\n\n".join(partes)
+    if "html" in registro and registro["html"]:
+        return tx.extraer_html(registro["html"], registro.get("url") or registro.get("enlace"))
+    if "texto_html" in registro and registro["texto_html"]:
+        return tx.extraer_html(registro["texto_html"], registro.get("url") or registro.get("enlace"))
+    if "resumen" in registro and registro["resumen"]:
+        res = str(registro["resumen"])
+        return tx.extraer_html(res) if "<" in res else res
+    return str(registro.get("texto") or registro.get("descripcion") or "").strip()
+
+
+def exportar_bronce_limpio(lago, prefijo="bronce/", filtro_fecha="", salida_gz=None):
+    """Extrae los registros crudos de bronce con su texto completo y metadatos de fuente."""
+    fuentes = cat.por_id(cat.cargar())
+    rutas = sorted(
+        r for r in lago.listar(prefijo)
+        if r.endswith(".jsonl.gz") and not r.startswith(proc.EXCLUIR) and proc.es_documento(r, fuentes)
+    )
+    if filtro_fecha:
+        rutas = [r for r in rutas if f"/{filtro_fecha}/" in r]
+
+    conteo_fuentes = Counter()
+    total = 0
+    bufer = []
+    for ruta in rutas:
+        for reg in lago.leer_jsonl_gz(ruta):
+            id_fuente = proc.fuente_de(ruta, reg, fuentes)
+            f_cfg = fuentes.get(id_fuente) or {}
+            url = reg.get("url") or reg.get("enlace") or ""
+            texto = extraer_texto_bronce(reg)
+            doc_mod = (reg.get("documental") or {})
+            fila = {
+                "fuente": id_fuente,
+                "url": url,
+                "titulo": str(reg.get("titulo") or "").strip(),
+                "texto": texto,
+                "origen": ruta,
+                "licencia": f_cfg.get("licencia") or "CC-BY-SA-4.0",
+                "modo": f_cfg.get("modo") or "texto_completo",
+                "programa": reg.get("programa") or f_cfg.get("programa") or "",
+                "version": str(reg.get("version") or ""),
+                "duplicado_de": reg.get("duplicado_de") or "",
+                "seccion": reg.get("seccion") or "",
+                "operadores_bpy": reg.get("operadores_bpy") or [],
+                "puntaje_foro": reg.get("puntaje", 0),
+                "respuesta_aceptada": bool(reg.get("respuesta_aceptada", False)),
+                "fecha": reg.get("fecha") or "",
+                "autores": reg.get("autores") or reg.get("autor") or "",
+                "eventos_doc": doc_mod.get("conteos") or {},
+            }
+            bufer.append(fila)
+            conteo_fuentes[id_fuente] += 1
+            total += 1
+
+    if salida_gz is not None:
+        with gzip.open(salida_gz, "wt", encoding="utf-8") as gz:
+            for fila in bufer:
+                gz.write(json.dumps(fila, ensure_ascii=False) + "\n")
+
+    return {
+        "archivos_bronce": len(rutas),
+        "total_registros": total,
+        "por_fuente": dict(conteo_fuentes),
+    }
 
 
 def _resumir_doc(doc, max_chars=360):
@@ -176,32 +270,44 @@ def render_markdown(reporte):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--prefijo", default="plata/", help="Prefijo del lago a inspeccionar (default: plata/)")
+    p.add_argument("--prefijo", default="plata/", help="Prefijo del lago a inspeccionar (plata/ o bronce/)")
     p.add_argument("--fecha", default="", help="Filtrar por subcarpeta YYYY-MM-DD (vacío = todas)")
     p.add_argument("--muestras", type=int, default=6, help="Muestras por fuente")
     p.add_argument("--tamano-lote", type=int, default=200, help="Tamaño de cada lote operativo")
+    p.add_argument("--exportar-bronce", action="store_true", help="Exporta además bronce_extraido.jsonl.gz con texto completo")
     p.add_argument("--salida-dir", default="salidas_lotes", help="Directorio de salida")
     args = p.parse_args(argv)
 
     lago = Lago.desde_entorno()
-    reporte = lotificar_y_muestrear(
-        lago,
-        prefijo=args.prefijo,
-        filtro_fecha=args.fecha,
-        muestras_por_lote=args.muestras,
-        tamano_lote=args.tamano_lote,
-    )
     out = Path(args.salida_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "muestras_lotes_lago.json").write_text(json.dumps(reporte, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out / "muestras_lotes_lago.md").write_text(render_markdown(reporte), encoding="utf-8")
-    print(json.dumps({
-        "archivos_leidos": reporte["archivos_leidos"],
-        "total_registros": reporte["total_registros"],
-        "fuentes": len(reporte["lotes_por_fuente"]),
-        "lotes_operativos": len(reporte["lotes_operativos"]),
-        "totales_estado": reporte["totales_estado"],
-    }, ensure_ascii=False))
+
+    resumen_cli = {}
+    if args.prefijo.startswith("plata/"):
+        reporte = lotificar_y_muestrear(
+            lago,
+            prefijo=args.prefijo,
+            filtro_fecha=args.fecha,
+            muestras_por_lote=args.muestras,
+            tamano_lote=args.tamano_lote,
+        )
+        (out / "muestras_lotes_lago.json").write_text(json.dumps(reporte, ensure_ascii=False, indent=2), encoding="utf-8")
+        (out / "muestras_lotes_lago.md").write_text(render_markdown(reporte), encoding="utf-8")
+        resumen_cli.update({
+            "archivos_leidos": reporte["archivos_leidos"],
+            "total_registros": reporte["total_registros"],
+            "fuentes": len(reporte["lotes_por_fuente"]),
+            "lotes_operativos": len(reporte["lotes_operativos"]),
+            "totales_estado": reporte["totales_estado"],
+        })
+
+    if args.exportar_bronce or args.prefijo.startswith("bronce/"):
+        pref_b = args.prefijo if args.prefijo.startswith("bronce/") else "bronce/"
+        res_b = exportar_bronce_limpio(lago, prefijo=pref_b, filtro_fecha=args.fecha, salida_gz=out / "bronce_extraido.jsonl.gz")
+        (out / "resumen_bronce.json").write_text(json.dumps(res_b, ensure_ascii=False, indent=2), encoding="utf-8")
+        resumen_cli["bronce"] = res_b
+
+    print(json.dumps(resumen_cli, ensure_ascii=False))
 
 
 if __name__ == "__main__":
