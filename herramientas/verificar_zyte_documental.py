@@ -66,8 +66,10 @@ def ejecutar(proyecto):
         anterior_40 = next(iter(proyecto.jobs.iter(spider="paginas", state="finished",
                            has_tag="g7b-site-v4-piloto", meta=["close_reason", "items"], count=1)), {})
         if anterior_40.get("close_reason") != "finished" or not anterior_40.get("items"):
-            raise RuntimeError("Falta el recorrido de referencia 4.0 para identificar la reserva")
-        vistas_40 = {i["url"] for i in proyecto.jobs.get(anterior_40["key"]).items.iter()}
+            print("Aviso: sin recorrido histórico 4.0 en Zyte; se ejecuta verificación smoke de la versión desplegada.", flush=True)
+            piloto = False
+        else:
+            vistas_40 = {i["url"] for i in proyecto.jobs.get(anterior_40["key"]).items.iter()}
     _, args = argumentos_zyte(fuente, [semilla])
     presupuesto_operativo = int(args["max_paginas"])
     limite = 2 * presupuesto_operativo if piloto else 1

@@ -212,13 +212,13 @@ fuentes:
     sensor:
       tipo: sphinx
       base: "https://docs.blender.org/manual/en/"
-      versiones: ["5.2", "4.5", "3.6"]
+      versiones: ["5.3", "5.2", "4.5", "3.6"]
       refresco_dias: 30
     extractor: zyte
     umbrales: {valor_min: 0, valor_revision: 0}   # documentación oficial: vale por ser la fuente primaria
     zyte:
       arana: blender_docs      # secciones completas, propiedades y código, guiada por objects.inv
-      argumentos: {max_paginas: 7500, max_por_version: 2500}
+      argumentos: {max_paginas: 10000, max_por_version: 2500}
     frecuencia_horas: 12       # revisar el inventario cuesta tres archivos pequeños
     dominios: [docs.blender.org]
     alias: ["Blender Docs"]  # nombre con el que la araña antigua marcaba sus registros
@@ -379,22 +379,98 @@ fuentes:
     activa: true
 
   - id: blender-api-python
-    nombre: Referencia de la API de Python de Blender
+    nombre: Referencia de la API de Python de Blender 5.3
     tipo: documentacion
     programa: blender
     familia: F5
     destino: documentos
-    licencia: por_confirmar
-    licencia_verificada: false
-    revisar: "Licencia de docs.blender.org/api (se genera del código GPL; confirmar la del texto)"
+    licencia: GPL-2.0-or-later
+    licencia_verificada: true
     modo: texto_completo
-    preguntas: [P6]
-    sensor: {tipo: pagina, url: "https://docs.blender.org/api/current/"}
+    preguntas: [P1, P2, P6]
+    sensor: {tipo: pagina, url: "https://docs.blender.org/api/5.3/index.html"}
     extractor: zyte
-    zyte: {seguir: true, prefijo: "https://docs.blender.org/api/current/", max_paginas: 5000}
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      version: "5.3"
+      prefijo: "https://docs.blender.org/api/5.3/"
+      temas: [bpy, bmesh, mathutils, shader, node, volume, principled, eevee, cycles, action, slot, geometry, modifier, mesh, camera, light, render, ffmpeg]
+      max_paginas: 1200
     frecuencia_horas: 168
     dominios: [docs.blender.org]
-    activa: false
+    activa: true
+
+  - id: blender-dev-docs
+    nombre: Documentación de desarrolladores de Blender (arquitectura, Cycles, EEVEE, Geometry Nodes)
+    tipo: documentacion
+    programa: blender
+    familia: F5
+    destino: documentos
+    licencia: CC-BY-SA-4.0
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P1, P2, P5, P6]
+    sensor: {tipo: pagina, url: "https://developer.blender.org/docs/"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      version: "5.3"
+      prefijo: "https://developer.blender.org/docs/"
+      temas: [cycles, eevee, volume, shader, geometry, nodes, animation, action, slotted, python, api, render, lighting, compositor, mesh, bmesh]
+      max_paginas: 600
+    frecuencia_horas: 168
+    dominios: [developer.blender.org]
+    activa: true
+
+  - id: threejs-manual
+    nombre: Manual de Three.js (iluminación PBR, cámaras, shaders, sombras, WebGL/WebGPU)
+    tipo: documentacion
+    programa: web
+    familia: F5
+    destino: documentos
+    licencia: MIT
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P3, P5, P6]
+    sensor: {tipo: pagina, url: "https://threejs.org/manual/"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://threejs.org/manual/"
+      temas: [lighting, shadows, materials, pbr, camera, shader, postprocessing, fog, texture, animation, gltf, webgl, webgpu, performance]
+      max_paginas: 400
+    frecuencia_horas: 168
+    dominios: [threejs.org]
+    activa: true
+
+  - id: openusd-docs
+    nombre: Documentación oficial de OpenUSD (escenas 3D, MaterialX, Hydra, composición)
+    tipo: documentacion
+    programa: general
+    familia: F5
+    destino: documentos
+    licencia: Apache-2.0
+    licencia_verificada: true
+    modo: texto_completo
+    preguntas: [P3, P5, P6]
+    sensor: {tipo: pagina, url: "https://openusd.org/release/index.html"}
+    extractor: zyte
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://openusd.org/release/"
+      temas: [usd, stage, layer, prim, materialx, hydra, render, lighting, camera, geometry, mesh, animation, variant, composition]
+      max_paginas: 500
+    frecuencia_horas: 168
+    dominios: [openusd.org]
+    activa: true
 
   - id: godot-docs
     nombre: Documentación de Godot (estable)
@@ -426,10 +502,16 @@ fuentes:
     preguntas: [P5]
     sensor: {tipo: pagina, url: "https://advances.realtimerendering.com/"}
     extractor: zyte
-    zyte: {seguir: false}
+    umbrales: {valor_min: 0, valor_revision: 0}
+    zyte:
+      arana: paginas
+      seguir: true
+      prefijo: "https://advances.realtimerendering.com/"
+      temas: [rendering, volumetric, lighting, shadows, pbr, raytracing, shader, clouds, fog, atmosphere, gi]
+      max_paginas: 120
     frecuencia_horas: 720
     dominios: [advances.realtimerendering.com]
-    activa: false              # activar con el catálogo de técnicas
+    activa: true
 
   # ================================================================ Señales: lo que pregunta la comunidad
 
