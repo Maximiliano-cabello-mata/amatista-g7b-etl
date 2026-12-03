@@ -262,8 +262,8 @@ def procesar(lago, catalogo, taxonomia, simulacro=False, salida=print, solo_fuen
         for estado, docs in grupos.items():
             # Una salida que existía y ahora queda vacía se reemplaza por una vacía (no se puede borrar).
             if docs or salidas[estado] in existian:
-                lago.subir_bytes(salidas[estado], _jsonl_gz(docs), tipo="application/x-ndjson",
-                                 codificacion="gzip", sobrescribir=True)
+                lago.subir_bytes(salidas[estado], _jsonl_gz(docs), tipo="application/gzip",
+                                 codificacion=None, sobrescribir=True)
         if salidas[ACEPTADO] in publicados:
             del publicados[salidas[ACEPTADO]]  # cambió: publicar la vuelve a leer (guardar es idempotente)
             lago.escribir_json(PUBLICADOS, publicados)

@@ -17,12 +17,14 @@ import gzip
 import io
 import json
 import os
+import sys
 from datetime import date
 
 from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import ContainerClient, ContentSettings
 
 ZONAS = ("bronce", "plata", "oro", "sintetico", "control", "tmp")
+MAX_SINGLE_GET_BYTES = 128 * 1024 * 1024
 
 
 def ruta_bronce(fuente, nombre, dia=None):
@@ -42,11 +44,12 @@ class Lago:
         """Crea el lago desde AZURE_LAGO_URL o la cadena de conexion."""
         url = os.environ.get("AZURE_LAGO_URL")
         if url:
-            return cls(ContainerClient.from_container_url(url))
+            return cls(ContainerClient.from_container_url(url, max_single_get_size=MAX_SINGLE_GET_BYTES))
         conexion = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")
         if conexion:
             nombre = os.environ.get("AZURE_LAGO_CONTENEDOR", "lago")
-            return cls(ContainerClient.from_connection_string(conexion, nombre))
+            return cls(ContainerClient.from_connection_string(
+                conexion, nombre, max_single_get_size=MAX_SINGLE_GET_BYTES))
         raise RuntimeError("Falta AZURE_LAGO_URL (o AZURE_STORAGE_CONNECTION_STRING para pruebas).")
 
     @staticmethod
@@ -83,20 +86,29 @@ class Lago:
                 gz.write((json.dumps(registro, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8"))
                 cantidad += 1
         datos = {**(metadatos or {}), "registros": cantidad}
-        subido = self.subir_bytes(ruta, bufer.getvalue(), tipo="application/x-ndjson",
-                                  codificacion="gzip", metadatos=datos)
+        # Sin Content-Encoding=gzip: evita que azure-storage-blob/urllib3 autodescomprima y trunque blobs grandes.
+        subido = self.subir_bytes(ruta, bufer.getvalue(), tipo="application/gzip",
+                                  codificacion=None, metadatos=datos)
         return subido, cantidad
 
     def leer_jsonl_gz(self, ruta):
-        """Lee un JSONL (gzip opcional) completo en memoria."""
+        """Lee un JSONL (gzip opcional) completo en memoria, omitiendo líneas JSON truncadas."""
         # [REVISION-OPTIMIZAR] Descarga y descomprime el archivo entero en memoria; para lotes grandes conviene leer en streaming.
         crudo = self.contenedor.download_blob(ruta).readall()
-        # El SDK puede descomprimir solo (el archivo se guarda con Content-Encoding: gzip).
+        # Blobs antiguos pueden venir ya descomprimidos por el SDK (Content-Encoding: gzip).
         if crudo[:2] == b"\x1f\x8b":
             crudo = gzip.decompress(crudo)
-        texto = crudo.decode("utf-8")
+        texto = crudo.decode("utf-8", errors="replace")
         # split("\n"), no splitlines(): U+2028/U+2029/U+0085 dentro de cadenas JSON partirían el registro.
-        return [json.loads(linea) for linea in texto.split("\n") if linea.strip()]
+        registros = []
+        for num, linea in enumerate(texto.split("\n"), 1):
+            if not linea.strip():
+                continue
+            try:
+                registros.append(json.loads(linea))
+            except json.JSONDecodeError as exc:
+                print(f"[lago] línea JSON inválida omitida en {ruta}:{num}: {exc}", file=sys.stderr)
+        return registros
 
     def leer_json(self, ruta, por_omision=None):
         """Lee un JSON; por_omision si no existe."""
