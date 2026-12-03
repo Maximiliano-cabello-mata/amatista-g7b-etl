@@ -1,0 +1,51 @@
+name: Lotificar y muestrear lago
+on:
+  workflow_dispatch:
+    inputs:
+      prefijo:
+        description: "Prefijo del lago (ej. plata/, plata/revision/zyte/)"
+        required: false
+        default: "plata/"
+      fecha:
+        description: "Fecha YYYY-MM-DD (vacío = todas)"
+        required: false
+        default: "2026-12-03"
+      muestras:
+        description: "Muestras por fuente"
+        required: false
+        default: "6"
+      tamano_lote:
+        description: "Tamaño de cada lote operativo"
+        required: false
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  lotificar:
+    runs-on: ubuntu-latest
+    environment: amatista1
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-lago.txt
+      - name: Lotificar y extraer muestras
+        env:
+          AZURE_LAGO_URL: ${{ secrets.AZURE_LAGO_URL }}
+        run: |
+          python -m herramientas.lotificar_lago \
+            --prefijo "${{ inputs.prefijo }}" \
+            --fecha "${{ inputs.fecha }}" \
+            --muestras "${{ inputs.muestras }}" \
+            --tamano-lote "${{ inputs.tamano_lote }}" \
+            --salida-dir salidas_lotes
+      - name: Publicar artefacto de muestras y lotes
+        uses: actions/upload-artifact@v4
+        with:
+          name: muestras-lotes-lago
+          path: salidas_lotes/
+          retention-days: 14
