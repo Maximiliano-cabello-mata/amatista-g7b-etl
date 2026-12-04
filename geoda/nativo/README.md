@@ -49,6 +49,28 @@ Los umbrales son hipótesis para ensayos locales. Una práctica de iluminación 
 
 La [bitácora de ensayos en Blender](../laboratorio/2026-12-01/README.md) conserva las mediciones, los scripts, los binarios y las imágenes que respaldan estos resultados.
 
+## Ensayo de una malla de fondo
+
+La biblioteca puede incluir el simplificador C++ de [meshoptimizer v0.25](https://github.com/zeux/meshoptimizer/tree/6daea4695c48338363b08022d2fb15deaef6ac09).
+Desde la raíz, prepara las fuentes una vez. La compilación usa esa copia local. La configuración básica del controlador sigue funcionando sin ella.
+
+```sh
+git clone --branch v0.25 --depth 1 https://github.com/zeux/meshoptimizer.git build/fuentes-meshopt
+cmake -S geoda/nativo -B build/geoda-lod -DCMAKE_BUILD_TYPE=Release -DGEODA_MESHOPT_SOURCE_DIR=build/fuentes-meshopt
+cmake --build build/geoda-lod --config Release
+ctest --test-dir build/geoda-lod -C Release --output-on-failure
+cmake --install build/geoda-lod --config Release --prefix build/lod
+blender -b --factory-startup --python-exit-code 2 --python geoda/nativo/tests/blender_malla.py -- build/lod/lib/libgeoda_vista.so
+blender --factory-startup --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- build/lod/lib/libgeoda_vista.so --malla
+```
+
+En Windows usa `build/lod/lib/geoda_vista.dll`. Se instala el aviso MIT de meshoptimizer junto a la biblioteca. El comando con ventana debe ejecutarse en una **instancia de laboratorio nueva**. El ensayo crea su propia geometría y cierra Blender al acabar.
+
+- **Núcleo.** `geoda_simplificar_v1` recibe XYZ, índices, objetivo de triángulos y tolerancia de error geométrico relativo. Conserva los vértices de borde, compacta las posiciones utilizadas y devuelve los recuentos reales. La tolerancia puede impedir llegar al objetivo. La calidad visual se evalúa por separado.
+- **Blender.** `ensayo_malla` prepara una malla temporal y la muestra con un modificador Geometry Nodes exclusivo de la vista. Exige una malla de fondo deseleccionada, de sombreado uniforme y geometría estática. Rechaza materiales, UV, atributos no admitidos, animación de la malla, modificadores previos y geometría suelta. El piloto admite hasta un millón de vértices y un millón de triángulos. Retira los datos temporales al salir del ensayo o recibir una excepción. Se usa en recorridos controlados sin edición, selección manual ni guardado. Aún falta la integración interactiva con el complemento de los alumnos.
+- **Render.** La prueba sin ventana cuenta los triángulos que evalúa Blender, comprueba la restauración tras interrupción y compara las imágenes RGBA8 de Cycles antes, durante y después. Un control fuerza la copia en el render y exige que la imagen cambie. En Blender 4.3.2 sobre Linux, la esfera pasó de 20 480 a 5 120 triángulos en la vista. El render de 96 × 96 píxeles coincidió en las tres fases.
+- **Fluidez.** La prueba con ventana usa una esfera de 81 920 triángulos junto al cubo. Repite tres veces original → copia → original restaurado, con ocho dibujos de calentamiento y 120 intervalos por fase. `GEODA_VISTA` muestra las nueve mediciones P95 en microsegundos. Para recomendar el ajuste aún se necesitan máscaras y rasgos visuales de la práctica, junto con medidas del equipo objetivo. El render de la esfera verifica el aislamiento del render final.
+
 ## Integración pendiente
 
 La primera medición física requiere instrumentar el complemento de Blender con ventana, identificar qué evento corresponde al cuadro observado y medir el costo de captura. La [sonda de G7B](../../sonda/g7b_sonda.py) entrega hoy el promedio de un bloque de redibujados. Para calcular este P95 hacen falta los intervalos individuales. La recomendación queda local al experimento; la publicación de evidencia pasa por el flujo de G7B. [Diseño acordado](../../docs/GEODA_RESPONSABILIDADES.md).
