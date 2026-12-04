@@ -71,6 +71,10 @@ En Windows usa `build/lod/lib/geoda_vista.dll`. Se instala el aviso MIT de mesho
 - **Render.** La prueba sin ventana cuenta los triángulos que evalúa Blender, comprueba la restauración tras interrupción y compara las imágenes RGBA8 de Cycles antes, durante y después. Un control fuerza la copia en el render y exige que la imagen cambie. En Blender 4.3.2 sobre Linux, la esfera pasó de 20 480 a 5 120 triángulos en la vista. El render de 96 × 96 píxeles coincidió en las tres fases.
 - **Fluidez.** La prueba con ventana usa una esfera de 81 920 triángulos junto al cubo. Repite tres veces original → copia → original restaurado, con ocho dibujos de calentamiento y 120 intervalos por fase. `GEODA_VISTA` muestra las nueve mediciones P95 en microsegundos. Para recomendar el ajuste aún se necesitan máscaras y rasgos visuales de la práctica, junto con medidas del equipo objetivo. El render de la esfera verifica el aislamiento del render final.
 
+## Ejecutable de Windows
+
+El artefacto `Geoda-Windows-x64` del workflow Geoda C++17 contiene `Geoda.exe`, el motor en `lib/geoda_vista.dll` y su adaptador de Blender. Extrae la carpeta completa. Un doble clic abre una instancia nueva de Blender con la escena de inicio. Para probar en un archivo propio utiliza `Geoda.exe --escena "ruta al archivo.blend"`. El informe se guarda en Documentos/Geoda. Cada bloque compara la escena con la esfera original añadida, su copia simplificada y la esfera restaurada. Los 1 080 intervalos y el identificador de la GPU permanecen en el equipo. El resultado incluye una tabla TXT y los datos JSON. [Opciones del ejecutable](windows/LEEME.txt).
+
 ## Integración pendiente
 
 La primera medición física requiere instrumentar el complemento de Blender con ventana, identificar qué evento corresponde al cuadro observado y medir el costo de captura. La [sonda de G7B](../../sonda/g7b_sonda.py) entrega hoy el promedio de un bloque de redibujados. Para calcular este P95 hacen falta los intervalos individuales. La recomendación queda local al experimento; la publicación de evidencia pasa por el flujo de G7B. [Diseño acordado](../../docs/GEODA_RESPONSABILIDADES.md).

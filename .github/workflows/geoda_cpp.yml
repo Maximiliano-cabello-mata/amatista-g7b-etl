@@ -40,6 +40,23 @@ jobs:
         run: ctest -C Release --output-on-failure
       - name: Preparar biblioteca
         run: cmake --install build/geoda --config Release --prefix build/distribucion
+      - name: Verificar el ejecutable instalado de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $paquete = New-Item -ItemType Directory -Path "build/Geoda Windows x64"
+          Copy-Item build/distribucion/* $paquete -Recurse
+          $importLib = Join-Path $paquete 'lib/geoda_vista.lib'
+          if (Test-Path $importLib) { Remove-Item -LiteralPath $importLib }
+          & (Join-Path $paquete 'Geoda.exe') --autoprueba
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publicar paquete ejecutable de Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v6
+        with:
+          name: Geoda-Windows-x64
+          path: build/Geoda Windows x64/
+          if-no-files-found: error
       - name: Preparar Blender 4.5 LTS
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}

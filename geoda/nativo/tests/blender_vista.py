@@ -6,6 +6,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import bpy
 from mathutils import Quaternion
@@ -14,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "blender"))
 from vista import Bloque, Controlador, Marca
 
 
-def recorridos(nucleo, con_malla):
+def recorridos(nucleo, con_malla, informe_json=None, entorno=None):
     bloques = [Bloque() for _ in range(3)]
     tiempos = []
     if con_malla:
@@ -55,6 +56,44 @@ def recorridos(nucleo, con_malla):
         resultado.update(informe, p95_us_por_bloque=tiempos)
     else:
         resultado["p95_us"] = p95
+    if informe_json is not None:
+        intervalos = [
+            [list(getattr(b, fase).intervalos) for fase in ("original", "ensayo", "restaurada")]
+            for b in bloques
+        ] if con_malla else [[list(bloques[0].original.intervalos)]]
+        if con_malla:
+            resultado["reduccion_p95_pct"] = [round(100 * (1 - b / min(a, c)), 2)
+                                              for a, b, c in tiempos]
+            resultado["cumple_30_fps_por_bloque"] = [b * 30 <= 1_000_000 for _, b, _ in tiempos]
+        registro = {**resultado, **entorno, "intervalos_us": intervalos,
+                    "escena": Path(bpy.data.filepath).name or "inicio de Blender"}
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=informe_json.parent,
+                                prefix=".geoda-", suffix=".tmp", delete=False) as archivo:
+            temporal = Path(archivo.name)
+            try:
+                json.dump(registro, archivo, ensure_ascii=False, indent=2)
+                archivo.flush()
+            except BaseException:
+                archivo.close()
+                temporal.unlink(missing_ok=True)
+                raise
+        try:
+            # Publica el registro completo solo tras terminar las nueve fases.
+            if con_malla:
+                resumen = ["Geoda - ensayo de la vista en Blender",
+                           f"Blender {bpy.app.version_string} | {entorno.get('gpu', '')}",
+                           f"Triangulos de la malla de fondo: {informe['original']} -> {informe['copia']}",
+                           "Bloque   Original   Copia   Restaurado   Reduccion P95"]
+                for n, ((a, b, c), pct) in enumerate(zip(tiempos, resultado["reduccion_p95_pct"]), 1):
+                    resumen.append(f"{n:>3}      {a/1000:6.2f}    {b/1000:6.2f}    {c/1000:6.2f} ms    {pct:+.2f}%")
+                resumen += ["Un porcentaje positivo indica menor tiempo por cuadro.",
+                            "Referencia: la mas rapida del original y el restaurado.",
+                            f"Decision del motor: {decision[0]} / {decision[1]}"]
+                with informe_json.with_suffix(".txt").open("x", encoding="utf-8") as archivo:
+                    archivo.write("\n".join(resumen) + "\n")
+            temporal.rename(informe_json)
+        finally:
+            temporal.unlink(missing_ok=True)
     print("GEODA_VISTA " + json.dumps(resultado), flush=True)
 
 
@@ -65,7 +104,9 @@ def iniciar():
     vista = area.spaces.active.region_3d
     rotacion = vista.view_rotation.copy()
     con_malla = "--malla" in args[1:]
-    fases = recorridos(nucleo, con_malla)
+    informe_json = Path(args[args.index("--informe") + 1]) if "--informe" in args else None
+    entorno = {}
+    fases = recorridos(nucleo, con_malla, informe_json, entorno)
     next(fases)
     # Cada fase comienza con los mismos dibujos de calentamiento fuera de la medición.
     previos = 8 if con_malla else 0
@@ -76,6 +117,11 @@ def iniciar():
 
     def dibujado():
         if bpy.context.area == area and len(marcas) < solicitado:
+            if informe_json and not entorno:
+                import gpu
+                entorno.update(gpu=gpu.platform.renderer_get(), backend=gpu.platform.backend_type_get(),
+                               ancho=bpy.context.region.width, alto=bpy.context.region.height,
+                               sombreado=area.spaces.active.shading.type)
             marcas.append(Marca(time.perf_counter_ns() // 1000, contexto, 1))
 
     manejador = bpy.types.SpaceView3D.draw_handler_add(dibujado, (), "WINDOW", "POST_PIXEL")

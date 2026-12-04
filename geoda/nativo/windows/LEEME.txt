@@ -1,0 +1,26 @@
+Geoda para Windows x64 · Ensayo local del motor C++17
+
+Extrae todo el ZIP en una carpeta y abre Geoda.exe. Requiere Blender con ventana.
+El ejecutable busca Blender en Archivos de programa. Deja la vista visible y
+espera a que termine. Se abre una instancia independiente, añade una esfera de
+81 920 triángulos como objeto de fondo y compara la original con una copia de
+20 480 triángulos en tres órbitas repetidas. La escena de entrada se abre con
+la ejecución automática de scripts desactivada y la prueba no la guarda.
+
+Con PowerShell, desde la carpeta extraída
+  .\Geoda.exe --autoprueba
+  .\Geoda.exe --blender "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+  .\Geoda.exe --escena "C:\Escenas\diorama.blend" --salida "C:\Ensayos"
+
+Cada ensayo escribe un resumen TXT y un JSON en Documentos\Geoda o en la carpeta indicada.
+original, ensayo y restaurada son las tres columnas de cada bloque. Un P95
+menor indica menos tiempo por cuadro en el extremo lento. reduccion_p95_pct
+compara el ensayo con la referencia más rápida del mismo bloque. Los valores
+negativos indican que la copia fue más lenta. El presupuesto de 30 FPS es
+33,33 ms. intervalos_us contiene las nueve series de 120 intervalos. Son
+tiempos entre dibujos observados en Blender e incluyen la cadencia del ensayo.
+
+La esfera mide una carga controlada dentro de la escena elegida. Para recomendar
+un ajuste en una práctica, Geoda requiere además evidencia de sus rasgos visuales.
+Los resultados quedan en el equipo. Esta compilación de laboratorio carece de
+firma de distribución.
