@@ -44,11 +44,15 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}
         run: |
-          base=https://download.blender.org/release/Blender4.5
           archivo=blender-4.5.0-linux-x64.tar.xz
-          curl --fail --location --retry 2 --max-time 150 --remote-name "$base/$archivo"
-          curl --fail --location --retry 2 --max-time 30 --remote-name "$base/blender-4.5.0.sha256"
-          awk -v nombre="$archivo" '$2 == nombre || $2 == "*"nombre' blender-4.5.0.sha256 | sha256sum -c -
+          # SHA-256 del manifiesto blender-4.5.0.sha256 publicado por Blender.
+          sha=1188b95cc12321c770b631939f7c25a096910b6f884a990bf9c0f62d52b38aec
+          for base in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://ftp.nluug.nl/pub/graphics/blender/release; do
+            if curl --fail --location --connect-timeout 8 --max-time 100 -o "$archivo" "$base/Blender4.5/$archivo"; then
+              break
+            fi
+          done
+          echo "$sha  $archivo" | sha256sum --check -
           tar xf "$archivo"
       - name: Probar una órbita en Blender con pantalla virtual
         if: runner.os == 'Linux'
