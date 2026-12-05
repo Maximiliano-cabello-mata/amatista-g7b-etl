@@ -1,0 +1,94 @@
+name: Geoda C++17
+
+on:
+  pull_request:
+    paths:
+      - 'geoda/nativo/**'
+      - '.github/workflows/geoda_cpp.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'geoda/nativo/**'
+      - '.github/workflows/geoda_cpp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Obtener meshoptimizer v0.25 para el ensayo
+        uses: actions/checkout@v5
+        with:
+          repository: zeux/meshoptimizer
+          ref: 6daea4695c48338363b08022d2fb15deaef6ac09
+          path: build/fuentes-meshopt
+          persist-credentials: false
+      - name: Configurar
+        run: cmake -S geoda/nativo -B build/geoda -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DGEODA_MESHOPT_SOURCE_DIR=build/fuentes-meshopt
+      - name: Compilar
+        run: cmake --build build/geoda --config Release
+      - name: Probar
+        working-directory: build/geoda
+        run: ctest -C Release --output-on-failure
+      - name: Preparar biblioteca
+        run: cmake --install build/geoda --config Release --prefix build/distribucion
+      - name: Verificar el ejecutable instalado de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $paquete = New-Item -ItemType Directory -Path "build/Geoda Windows x64"
+          Copy-Item build/distribucion/* $paquete -Recurse
+          $importLib = Join-Path $paquete 'lib/geoda_vista.lib'
+          if (Test-Path $importLib) { Remove-Item -LiteralPath $importLib }
+          & (Join-Path $paquete 'Geoda.exe') --autoprueba
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publicar paquete ejecutable de Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v6
+        with:
+          name: Geoda-Windows-x64
+          path: build/Geoda Windows x64/
+          if-no-files-found: error
+      - name: Preparar Blender 4.5 LTS
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: |
+          archivo=blender-4.5.0-linux-x64.tar.xz
+          # SHA-256 del manifiesto blender-4.5.0.sha256 publicado por Blender.
+          sha=1188b95cc12321c770b631939f7c25a096910b6f884a990bf9c0f62d52b38aec
+          for base in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://ftp.nluug.nl/pub/graphics/blender/release; do
+            if curl --fail --location --connect-timeout 8 --max-time 100 -o "$archivo" "$base/Blender4.5/$archivo"; then
+              break
+            fi
+          done
+          echo "$sha  $archivo" | sha256sum --check -
+          tar xf "$archivo"
+      - name: Probar una órbita en Blender con pantalla virtual
+        if: runner.os == 'Linux'
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
+      - name: Comprobar la copia de vista y la restauración del render
+        if: runner.os == 'Linux'
+        run: |
+          "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" -b -t 2 --factory-startup --python-exit-code 2 --python geoda/nativo/tests/blender_malla.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
+      - name: Medir tres bloques de la órbita con malla de fondo
+        if: runner.os == 'Linux'
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 300s xvfb-run -a "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so" --malla
+      - name: Conservar biblioteca de laboratorio
+        uses: actions/upload-artifact@v6
+        with:
+          name: geoda-vista-${{ matrix.os }}
+          path: |
+            build/distribucion/lib/*.dll
+            build/distribucion/lib/*.so
+            build/distribucion/lib/meshoptimizer-LICENSE.md
+          if-no-files-found: error
