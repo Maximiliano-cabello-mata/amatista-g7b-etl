@@ -24,3 +24,9 @@ La esfera mide una carga controlada dentro de la escena elegida. Para recomendar
 un ajuste en una práctica, Geoda requiere además evidencia de sus rasgos visuales.
 Los resultados quedan en el equipo. Esta compilación de laboratorio carece de
 firma de distribución.
+
+Para probar una actualización, guarda su DLL en otra carpeta y ejecuta
+  .\Geoda.exe --motor "C:\Geoda\candidato\geoda_vista.dll" --autoprueba
+La salida muestra versión, ABI y funciones. Con --motor puedes iniciar el
+ensayo con esa misma DLL. Al omitir la opción se usa lib\geoda_vista.dll.
+Una DLL básica mide una sola órbita. La edición con malla compara tres bloques.

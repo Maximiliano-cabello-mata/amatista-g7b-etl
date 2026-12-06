@@ -11,7 +11,7 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-#include "geoda/malla_v1.h"
+#include "geoda/nucleo_v1.h"
 
 namespace fs = std::filesystem;
 
@@ -88,46 +88,78 @@ static int ejecutar(const fs::path& exe, const std::vector<std::wstring>& args) 
     return static_cast<int>(codigo);
 }
 
-static void probar_motor(const fs::path& dll) {
-    HMODULE lib = LoadLibraryExW(dll.c_str(), nullptr,
-        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!lib) fallo_windows("Cargar geoda_vista.dll");
-    auto medir = reinterpret_cast<decltype(&geoda_medir_v1)>(GetProcAddress(lib, "geoda_medir_v1"));
-    auto simplificar = GetProcAddress(lib, "geoda_simplificar_v1");
-    auto evaluar = GetProcAddress(lib, "geoda_evaluar_v1");
+struct Biblioteca {
+    HMODULE handle;
+    explicit Biblioteca(const fs::path& dll) : handle(LoadLibraryExW(dll.c_str(), nullptr,
+            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        if (!handle) fallo_windows("Cargar la biblioteca del motor");
+    }
+    ~Biblioteca() { FreeLibrary(handle); }
+    Biblioteca(const Biblioteca&) = delete;
+    Biblioteca& operator=(const Biblioteca&) = delete;
+};
+
+struct Motor {
+    std::string version;
+    bool malla;
+};
+
+static Motor probar_motor(const fs::path& dll) {
+    Biblioteca lib(dll);
+    auto medir = reinterpret_cast<decltype(&geoda_medir_v1)>(GetProcAddress(lib.handle, "geoda_medir_v1"));
+    auto evaluar = GetProcAddress(lib.handle, "geoda_evaluar_v1");
+    bool malla = GetProcAddress(lib.handle, "geoda_simplificar_v1") != nullptr;
+    auto consultar = reinterpret_cast<decltype(&geoda_consultar_motor_v1)>(
+        GetProcAddress(lib.handle, "geoda_consultar_motor_v1"));
+    Motor motor{"anterior sin version declarada", malla};
+    if (consultar) {
+        uint32_t capacidades = 0;
+        const char* version = consultar(1, &capacidades);
+        if (!version || !*version) throw std::runtime_error("Motor incompatible con la ABI 1 de Geoda.");
+        if (!(capacidades & GEODA_CAP_VISTA) || ((capacidades & GEODA_CAP_MALLA) && !malla))
+            throw std::runtime_error("Las capacidades de la ABI 1 no coinciden con la biblioteca.");
+        motor = {version, (capacidades & GEODA_CAP_MALLA) != 0};
+    }
+    if (!medir || !evaluar) throw std::runtime_error("El motor carece de la interfaz de vista v1.");
     GeodaMarcaV1 marcas[121]{};
     for (unsigned i = 0; i < 121; ++i) marcas[i] = {1000ULL + 40000ULL * i, 1, 1};
     GeodaVentanaV1 ventana{};
-    bool ok = medir && simplificar && evaluar &&
-              medir(marcas, 121, &ventana) == 40000 && ventana.cantidad == 120;
-    FreeLibrary(lib);
-    if (!ok) throw std::runtime_error("La biblioteca no paso la autoprueba del motor.");
+    if (medir(marcas, 121, &ventana) != 40000 || ventana.cantidad != 120)
+        throw std::runtime_error("La biblioteca no paso la autoprueba de la vista.");
+    return motor;
 }
 
 static int principal(int argc, wchar_t** argv) {
     const auto base = carpeta_programa();
-    const auto dll = base / L"lib" / L"geoda_vista.dll";
+    auto dll = base / L"lib" / L"geoda_vista.dll";
     fs::path blender, escena, salida;
+    bool autoprueba = false;
     for (int i = 1; i < argc; ++i) {
         const std::wstring op = argv[i];
         if (op == L"--ayuda" || op == L"--help") {
             std::wcout << L"Geoda.exe [--blender ruta.exe] [--escena archivo.blend] [--salida carpeta]\n"
-                          L"Geoda.exe --autoprueba\n";
+                          L"Geoda.exe [--motor ruta.dll] [--autoprueba]\n";
             return 0;
         }
-        if (op == L"--autoprueba" && argc == 2) {
-            probar_motor(dll);
-            std::wcout << L"Geoda OK: 120 intervalos, P95 sintetico de 40 ms y ABI de malla disponible.\n";
-            return 0;
+        if (op == L"--autoprueba") {
+            autoprueba = true;
+            continue;
         }
-        if ((op != L"--blender" && op != L"--escena" && op != L"--salida") || i + 1 >= argc)
+        if ((op != L"--motor" && op != L"--blender" && op != L"--escena" && op != L"--salida") || i + 1 >= argc)
             throw std::runtime_error("Opcion invalida. Consulta --ayuda.");
         fs::path valor = fs::absolute(argv[++i]);
-        if (op == L"--blender") blender = valor;
+        if (op == L"--motor") dll = valor;
+        else if (op == L"--blender") blender = valor;
         else if (op == L"--escena") escena = valor;
         else salida = valor;
     }
-    probar_motor(dll);
+    const auto motor = probar_motor(dll);
+    std::cout << "Geoda " << motor.version << " | ABI 1 | vista"
+              << (motor.malla ? " + malla" : " sola") << std::endl;
+    if (autoprueba) {
+        std::cout << "Autoprueba OK: 120 intervalos, P95 sintetico de 40 ms." << std::endl;
+        return 0;
+    }
     if (blender.empty()) blender = blender_instalado();
     if (!fs::is_regular_file(blender)) throw std::runtime_error("No se encontro blender.exe.");
     if (!escena.empty() && !fs::is_regular_file(escena)) throw std::runtime_error("No se encontro la escena.");
@@ -141,7 +173,9 @@ static int principal(int argc, wchar_t** argv) {
     std::vector<std::wstring> args{L"--factory-startup", L"--disable-autoexec", L"-p", L"80", L"80", L"960", L"640"};
     if (!escena.empty()) args.push_back(escena.wstring());
     args.insert(args.end(), {L"--python-exit-code", L"2", L"--python", script.wstring(),
-                             L"--", dll.wstring(), L"--malla", L"--informe", informe.wstring()});
+                             L"--", dll.wstring()});
+    if (motor.malla) args.push_back(L"--malla");
+    args.insert(args.end(), {L"--informe", informe.wstring()});
     std::wcout << L"Geoda abrira una instancia de Blender. Deja la ventana visible sin mover la vista.\n"
                << L"Informe: " << informe.wstring() << std::endl;
     int codigo = ejecutar(blender, args);

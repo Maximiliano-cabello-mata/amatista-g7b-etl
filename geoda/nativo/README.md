@@ -75,6 +75,20 @@ En Windows usa `build/lod/lib/geoda_vista.dll`. Se instala el aviso MIT de mesho
 
 El artefacto `Geoda-Windows-x64` del workflow Geoda C++17 contiene `Geoda.exe`, el motor en `lib/geoda_vista.dll` y su adaptador de Blender. Extrae la carpeta completa. Un doble clic abre una instancia nueva de Blender con la escena de inicio. Para probar en un archivo propio utiliza `Geoda.exe --escena "ruta al archivo.blend"`. El informe se guarda en Documentos/Geoda. Cada bloque compara la escena con la esfera original añadida, su copia simplificada y la esfera restaurada. Los 1 080 intervalos y el identificador de la GPU permanecen en el equipo. El resultado incluye una tabla TXT y los datos JSON. [Opciones del ejecutable](windows/LEEME.txt).
 
+## Actualizar el núcleo por separado
+
+Desde el motor 1.1.0, el lanzador y Blender consultan la versión y las funciones disponibles al cargar la biblioteca. Se puede probar una DLL en una carpeta aparte y volver a la incluida en el paquete en el siguiente arranque.
+
+```powershell
+.\Geoda.exe --motor "C:\Geoda\candidato\geoda_vista.dll" --autoprueba
+.\Geoda.exe --motor "C:\Geoda\candidato\geoda_vista.dll" --escena "C:\Escenas\diorama.blend"
+.\Geoda.exe --autoprueba
+```
+
+El núcleo básico mide una órbita y guarda su P95. El núcleo con mallas además ejecuta la comparación en tres bloques. El JSON identifica el modo, la versión del motor y la ABI. Los informes anteriores pueden carecer del campo `motor`; una DLL v1 anterior que funciona con el adaptador actualizado figura con `version: null`.
+
+El punto de consulta `geoda_consultar_motor_v1(abi, capacidades)` publica la versión de compilación y las capacidades de esa ABI. Para añadir una operación compatible se reserva un bit nuevo y se exporta su símbolo versionado. Los consumidores ignoran bits desconocidos. Los tipos y firmas v1 se mantienen para los clientes ya distribuidos; un cambio incompatible requiere otra ABI. El cliente rechaza una consulta incompatible antes de iniciar el ensayo. Las bibliotecas anteriores a la consulta se reconocen por los símbolos v1 que ya distribuía Geoda.
+
 ## Integración pendiente
 
 La primera medición física requiere instrumentar el complemento de Blender con ventana, identificar qué evento corresponde al cuadro observado y medir el costo de captura. La [sonda de G7B](../../sonda/g7b_sonda.py) entrega hoy el promedio de un bloque de redibujados. Para calcular este P95 hacen falta los intervalos individuales. La recomendación queda local al experimento; la publicación de evidencia pasa por el flujo de G7B. [Diseño acordado](../../docs/GEODA_RESPONSABILIDADES.md).

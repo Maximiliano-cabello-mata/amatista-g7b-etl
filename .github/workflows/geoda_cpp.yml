@@ -38,6 +38,12 @@ jobs:
       - name: Probar
         working-directory: build/geoda
         run: ctest -C Release --output-on-failure
+      - name: Compilar y probar el núcleo básico sin meshoptimizer
+        run: |
+          cmake -S geoda/nativo -B build/basico -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build/basico --config Release
+          ctest --test-dir build/basico -C Release --output-on-failure
+          cmake --install build/basico --config Release --prefix build/solo-vista
       - name: Preparar biblioteca
         run: cmake --install build/geoda --config Release --prefix build/distribucion
       - name: Verificar el ejecutable instalado de Windows
@@ -50,6 +56,10 @@ jobs:
           if (Test-Path $importLib) { Remove-Item -LiteralPath $importLib }
           & (Join-Path $paquete 'Geoda.exe') --autoprueba
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $soloVista = & (Join-Path $paquete 'Geoda.exe') --autoprueba --motor 'build/solo-vista/lib/geoda_vista.dll'
+          if ($LASTEXITCODE -ne 0 -or ($soloVista -join ' ') -notmatch 'vista sola') {
+            throw "El mismo ejecutable debe aceptar el motor básico: $soloVista"
+          }
       - name: Publicar paquete ejecutable de Windows
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v6
@@ -74,7 +84,8 @@ jobs:
       - name: Probar una órbita en Blender con pantalla virtual
         if: runner.os == 'Linux'
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/distribucion/lib/libgeoda_vista.so"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$RUNNER_TEMP/blender-4.5.0-linux-x64/blender" --factory-startup -noaudio -p 0 0 640 480 --python-exit-code 2 --python geoda/nativo/tests/blender_vista.py -- "$PWD/build/solo-vista/lib/libgeoda_vista.so" --informe "$RUNNER_TEMP/vista-base.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["modo"]=="vista" and d["motor"]["abi"]==1 and not d["motor"]["malla_disponible"] and d["p95_us"]>0' "$RUNNER_TEMP/vista-base.json"
       - name: Comprobar la copia de vista y la restauración del render
         if: runner.os == 'Linux'
         run: |

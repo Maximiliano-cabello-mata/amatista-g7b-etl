@@ -1,14 +1,15 @@
 cmake_minimum_required(VERSION 3.15)
-project(GeodaNativo LANGUAGES CXX)
+project(GeodaNativo VERSION 1.1.0 LANGUAGES CXX)
 
 add_library(geoda_controlador INTERFACE)
 add_library(Geoda::controlador ALIAS geoda_controlador)
 target_compile_features(geoda_controlador INTERFACE cxx_std_17)
 target_include_directories(geoda_controlador INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-add_library(geoda_vista SHARED src/vista_v1.cpp)
+add_library(geoda_vista SHARED src/vista_v1.cpp src/nucleo_v1.cpp)
 target_link_libraries(geoda_vista PRIVATE Geoda::controlador)
-target_compile_definitions(geoda_vista PRIVATE GEODA_CONSTRUIR_VISTA)
+target_compile_definitions(geoda_vista PRIVATE GEODA_CONSTRUIR_VISTA
+  GEODA_VERSION_MOTOR="${PROJECT_VERSION}")
 set_target_properties(geoda_vista PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 install(TARGETS geoda_vista RUNTIME DESTINATION lib LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
 
@@ -18,16 +19,20 @@ if(GEODA_MESHOPT_SOURCE_DIR)
   set(MESHOPT_BUILD_SHARED_LIBS OFF)
   add_subdirectory("${GEODA_MESHOPT_SOURCE_DIR}" meshoptimizer EXCLUDE_FROM_ALL)
   set_target_properties(meshoptimizer PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_compile_definitions(geoda_vista PRIVATE GEODA_CON_MALLA)
   target_sources(geoda_vista PRIVATE src/malla_v1.cpp)
   target_link_libraries(geoda_vista PRIVATE meshoptimizer)
   install(FILES "${GEODA_MESHOPT_SOURCE_DIR}/LICENSE.md" DESTINATION lib RENAME meshoptimizer-LICENSE.md)
 endif()
 
-if(WIN32 AND GEODA_MESHOPT_SOURCE_DIR)
+if(WIN32)
   add_executable(Geoda windows/geoda.cpp)
   target_link_libraries(Geoda PRIVATE Geoda::controlador shell32 ole32)
   if(MSVC)
-    set_target_properties(Geoda meshoptimizer geoda_vista PROPERTIES
+    if(TARGET meshoptimizer)
+      set_target_properties(meshoptimizer PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+    set_target_properties(Geoda geoda_vista PROPERTIES
       MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   endif()
   install(TARGETS Geoda RUNTIME DESTINATION .)

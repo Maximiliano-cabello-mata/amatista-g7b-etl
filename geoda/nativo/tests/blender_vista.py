@@ -51,7 +51,8 @@ def recorridos(nucleo, con_malla, informe_json=None, entorno=None):
     if decision != ("abstenerse", "datos_insuficientes", 1):
         raise RuntimeError(f"Decisión inesperada sin máscaras de calidad: {decision}")
     resultado = {"blender": bpy.app.version_string, "marcas": 121, "intervalos": 120,
-                 "decision": decision}
+                 "decision": decision, "motor": {"abi": 1, "version": nucleo.version,
+                 "malla_disponible": nucleo.admite_malla}, "modo": "malla" if con_malla else "vista"}
     if con_malla:
         resultado.update(informe, p95_us_por_bloque=tiempos)
     else:
@@ -78,7 +79,7 @@ def recorridos(nucleo, con_malla, informe_json=None, entorno=None):
                 temporal.unlink(missing_ok=True)
                 raise
         try:
-            # Publica el registro completo solo tras terminar las nueve fases.
+            # Escribe el informe cuando el recorrido ha terminado.
             if con_malla:
                 resumen = ["Geoda - ensayo de la vista en Blender",
                            f"Blender {bpy.app.version_string} | {entorno.get('gpu', '')}",
@@ -89,8 +90,11 @@ def recorridos(nucleo, con_malla, informe_json=None, entorno=None):
                 resumen += ["Un porcentaje positivo indica menor tiempo por cuadro.",
                             "Referencia: la mas rapida del original y el restaurado.",
                             f"Decision del motor: {decision[0]} / {decision[1]}"]
-                with informe_json.with_suffix(".txt").open("x", encoding="utf-8") as archivo:
-                    archivo.write("\n".join(resumen) + "\n")
+            else:
+                resumen = ["Geoda - medicion de vista", f"P95 original: {p95 / 1000:.2f} ms (120 intervalos)",
+                           "Esta medicion individual no compara la malla original y la simplificada."]
+            with informe_json.with_suffix(".txt").open("x", encoding="utf-8") as archivo:
+                archivo.write("\n".join(resumen) + "\n")
             temporal.rename(informe_json)
         finally:
             temporal.unlink(missing_ok=True)

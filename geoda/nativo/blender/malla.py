@@ -9,6 +9,8 @@ class ResultadoMalla(c.Structure):
 
 class Simplificador:
     def __init__(self, controlador):
+        if not controlador.admite_malla:
+            raise ValueError("Este motor admite la vista, pero carece del simplificador de mallas v1")
         self.funcion = controlador.lib.geoda_simplificar_v1
         self.funcion.argtypes = [
             c.POINTER(c.c_float), c.c_uint32, c.POINTER(c.c_uint32), c.c_uint32,

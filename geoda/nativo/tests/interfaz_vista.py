@@ -1,14 +1,52 @@
 """Pruebas de la biblioteca compilada a través de la misma interfaz que usa Blender."""
+import ctypes as c
 import sys
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "blender"))
-from vista import Bloque, Controlador, Marca, Region, Ventana
+from vista import consultar_motor, Bloque, Controlador, Marca, Region, Ventana
 
 
 def recorrido(us):
     return [Marca(5_000_000_000 + i * us, 42, 1) for i in range(121)]
+
+
+class Compatibilidad(unittest.TestCase):
+    def test_consulta_real(self):
+        self.assertTrue(nucleo.version)
+        self.assertEqual(nucleo.admite_malla, hasattr(nucleo.lib, "geoda_simplificar_v1"))
+        capacidades = c.c_uint32(99)
+        self.assertIsNone(nucleo.lib.geoda_consultar_motor_v1(999, c.byref(capacidades)))
+        self.assertEqual(capacidades.value, 0)
+
+    def test_legacy_usa_sus_simbolos_v1(self):
+        lib = SimpleNamespace(geoda_medir_v1=object(), geoda_evaluar_v1=object())
+        self.assertEqual(consultar_motor(lib), (None, False))
+        lib.geoda_simplificar_v1 = object()
+        self.assertEqual(consultar_motor(lib), (None, True))
+        del lib.geoda_medir_v1
+        with self.assertRaisesRegex(ValueError, "vista v1"):
+            consultar_motor(lib)
+
+    def test_capacidades_futuras_e_incompatibles(self):
+        lib = SimpleNamespace(geoda_medir_v1=object(), geoda_evaluar_v1=object())
+        def consultar(abi, salida):
+            c.cast(salida, c.POINTER(c.c_uint32))[0] = bits
+            return version
+        lib.geoda_consultar_motor_v1 = consultar
+        bits, version = 1 | 128, b"2.4.0"
+        self.assertEqual(consultar_motor(lib), ("2.4.0", False))
+        bits = 3
+        with self.assertRaisesRegex(ValueError, "capacidades"):
+            consultar_motor(lib)
+        lib.geoda_simplificar_v1 = object()
+        bits = 1
+        self.assertEqual(consultar_motor(lib), ("2.4.0", False))
+        version = None
+        with self.assertRaisesRegex(ValueError, "incompatible"):
+            consultar_motor(lib)
 
 
 class InterfazVista(unittest.TestCase):
