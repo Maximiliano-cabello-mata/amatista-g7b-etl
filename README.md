@@ -59,3 +59,5 @@ python -m geoda decidir --huella equipo.json # Generate a plan for one machine
 ## Documentation
 
 For the two collection paths, start with the [Site 4.1 documentation spider](algoritmos/documentacion/site-4.md) and the [G7B telemetry standard](docs/ESTANDAR_TELEMETRIA.md). The [documentation index](docs/README.md) also covers the master plan, Azure architecture, reports and project logs.
+
+For the Blender adaptive engine, see the [Geoda development log and measured results](geoda/laboratorio/2026-12-06/README.md).
