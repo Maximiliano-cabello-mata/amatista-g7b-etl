@@ -1,0 +1,147 @@
+{
+  "render": {
+    "corte": "2026-11-22",
+    "mediciones": 1050137,
+    "combinaciones": 56458,
+    "sha256_datos": "da6942a6171e8ccd67066e2e412650a38fe4e025d7dbc5ca0c49454202f4018b",
+    "dispositivo_backend_mas_medido_sumando_escenas_y_versiones": [
+      "NVIDIA GeForce RTX 4090 · OPTIX",
+      27105
+    ],
+    "selecciones": {
+      "maximo_por_combinacion": [
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "3.1",
+          "escena": "classroom",
+          "clave_bv": "OPTIX|3.1",
+          "clave_be": "OPTIX|classroom",
+          "n": "1818",
+          "mediana": "1562.24",
+          "p25": "1361.69",
+          "p75": "1582.525",
+          "teoria": "1510.718",
+          "error_pct": "-3.3"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "3.1",
+          "escena": "junkshop",
+          "clave_bv": "OPTIX|3.1",
+          "clave_be": "OPTIX|junkshop",
+          "n": "1818",
+          "mediana": "1811.34",
+          "p25": "1574.344",
+          "p75": "1830.674",
+          "teoria": "1601.53",
+          "error_pct": "-11.58"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "3.1",
+          "escena": "monster",
+          "clave_bv": "OPTIX|3.1",
+          "clave_be": "OPTIX|monster",
+          "n": "1818",
+          "mediana": "3170.071",
+          "p25": "2778.279",
+          "p75": "3197.853",
+          "teoria": "2729.436",
+          "error_pct": "-13.9"
+        }
+      ],
+      "misma_gpu_compatible": [
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "4.5",
+          "escena": "classroom",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|classroom",
+          "n": "630",
+          "mediana": "1378.949",
+          "p25": "1322.552",
+          "p75": "1420.131",
+          "teoria": "1434.383",
+          "error_pct": "4.02"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "4.5",
+          "escena": "junkshop",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|junkshop",
+          "n": "630",
+          "mediana": "1572.902",
+          "p25": "1514.121",
+          "p75": "1618.268",
+          "teoria": "1520.606",
+          "error_pct": "-3.32"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 3090 · OPTIX",
+          "version": "4.5",
+          "escena": "monster",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|monster",
+          "n": "630",
+          "mediana": "2462.298",
+          "p25": "2376.388",
+          "p75": "2523.362",
+          "teoria": "2591.519",
+          "error_pct": "5.25"
+        }
+      ],
+      "maximo_compatible": [
+        {
+          "id": "NVIDIA GeForce RTX 5090 · OPTIX",
+          "version": "4.5",
+          "escena": "classroom",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|classroom",
+          "n": "1555",
+          "mediana": "3721.848",
+          "p25": "3598.441",
+          "p75": "3818.53",
+          "teoria": "3980.363",
+          "error_pct": "6.95"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 5090 · OPTIX",
+          "version": "4.5",
+          "escena": "junkshop",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|junkshop",
+          "n": "1555",
+          "mediana": "3932.825",
+          "p25": "3814.7",
+          "p75": "4040.728",
+          "teoria": "4219.63",
+          "error_pct": "7.29"
+        },
+        {
+          "id": "NVIDIA GeForce RTX 5090 · OPTIX",
+          "version": "4.5",
+          "escena": "monster",
+          "clave_bv": "OPTIX|4.5",
+          "clave_be": "OPTIX|monster",
+          "n": "1555",
+          "mediana": "7310.947",
+          "p25": "7097.495",
+          "p75": "7484.749",
+          "teoria": "7191.377",
+          "error_pct": "-1.64"
+        }
+      ]
+    }
+  },
+  "simulacion": {
+    "escenarios_principales": 404,
+    "minima_fraccion_entera_pct": {
+      "30000": null,
+      "40000": 36,
+      "50000": 69,
+      "70000": null
+    },
+    "controles_adicionales": 5
+  }
+}

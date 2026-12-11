@@ -1,0 +1,197 @@
+{
+  "id": "blender.bi.m3.diorama",
+  "version": 3,
+  "title": "Tu diorama en la galería",
+  "sha256_ficha": "B7EB07FA53CD8C961ADE22A974205A47FB732153AC1DEEBBB65BB0AF155E0C40",
+  "reference": {
+    "title": "Diorama en la galería",
+    "description": "Tu aldea sobre una base, encuadrada por la cámara y con luz de tres puntos; el render final se hace en EEVEE o Cycles.",
+    "tolerance": 0.35,
+    "parts": [
+      {
+        "primitive": "cylinder",
+        "role": "diorama",
+        "name": "Base",
+        "size": [
+          11,
+          6,
+          0.4
+        ],
+        "location": [
+          0,
+          0,
+          0.2
+        ],
+        "color": "#6d4c3d"
+      },
+      {
+        "primitive": "cube",
+        "name": "Casa_1",
+        "size": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "location": [
+          -3,
+          0.5,
+          1.2
+        ],
+        "color": "#e74c3c",
+        "compare": false
+      },
+      {
+        "primitive": "cube",
+        "name": "Casa_2",
+        "size": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "location": [
+          0,
+          -0.6,
+          1.2
+        ],
+        "color": "#3498db",
+        "compare": false
+      },
+      {
+        "primitive": "cube",
+        "name": "Casa_3",
+        "size": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "location": [
+          3,
+          0.4,
+          1.2
+        ],
+        "color": "#2ecc71",
+        "compare": false
+      },
+      {
+        "primitive": "cone",
+        "name": "Techo_1",
+        "size": [
+          2.3,
+          2.3,
+          1.1
+        ],
+        "location": [
+          -3,
+          0.5,
+          2.55
+        ],
+        "rotation": [
+          0,
+          0,
+          45
+        ],
+        "segments": 4,
+        "color": "#7a4b2a",
+        "compare": false
+      },
+      {
+        "primitive": "cone",
+        "name": "Techo_2",
+        "size": [
+          2.3,
+          2.3,
+          1.1
+        ],
+        "location": [
+          0,
+          -0.6,
+          2.55
+        ],
+        "rotation": [
+          0,
+          0,
+          45
+        ],
+        "segments": 4,
+        "color": "#7a4b2a",
+        "compare": false
+      },
+      {
+        "primitive": "cone",
+        "name": "Techo_3",
+        "size": [
+          2.3,
+          2.3,
+          1.1
+        ],
+        "location": [
+          3,
+          0.4,
+          2.55
+        ],
+        "rotation": [
+          0,
+          0,
+          45
+        ],
+        "segments": 4,
+        "color": "#7a4b2a",
+        "compare": false
+      },
+      {
+        "primitive": "plane",
+        "size": [
+          20,
+          20,
+          0
+        ],
+        "color": "#2b2f3a",
+        "compare": false
+      }
+    ],
+    "lights": [
+      {
+        "name": "Principal",
+        "type": "AREA",
+        "location": [
+          -4,
+          -5,
+          4
+        ],
+        "energy": 500
+      },
+      {
+        "name": "Relleno",
+        "type": "AREA",
+        "location": [
+          4,
+          -5,
+          3
+        ],
+        "energy": 200
+      },
+      {
+        "name": "Contraluz",
+        "type": "SPOT",
+        "location": [
+          0,
+          5,
+          5
+        ],
+        "energy": 800
+      }
+    ],
+    "camera": {
+      "location": [
+        0,
+        -12,
+        5.5
+      ],
+      "target": [
+        0,
+        0,
+        1
+      ]
+    }
+  }
+}

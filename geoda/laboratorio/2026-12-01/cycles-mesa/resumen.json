@@ -1,0 +1,44 @@
+{
+  "version": "5.2.3 LTS",
+  "secuencia": {
+    "mediana_A_s": 1.391795000032289,
+    "mediana_B_s": 1.3119258499937132,
+    "ahorro_emparejado_mediano_pct": 1.7229762804798878,
+    "ahorros_pct": [
+      7.295305393969443,
+      -4.46822845750956,
+      -3.849352833009667,
+      21.262417338187923
+    ],
+    "victorias_B": 2,
+    "imagenes_identicas_de_16": 16
+  },
+  "imagen_fija": {
+    "mediana_A_s": 3.6422454499988817,
+    "mediana_B_s": 1.247299099995871,
+    "ahorro_emparejado_mediano_pct": 67.07227113149492,
+    "ahorros_pct": [
+      70.73287908015067,
+      60.43607962756179,
+      69.40584701957205,
+      64.7386952434178
+    ],
+    "victorias_B": 4,
+    "ssim_minimo_por_region_y_modo": {
+      "global": {
+        "A": 0.9486378272230512,
+        "B": 0.9322932839201268
+      },
+      "borde_tablero": {
+        "A": 0.9705362393254547,
+        "B": 0.9617351145975501
+      },
+      "sombra_bajo_mesa": {
+        "A": 0.6088532601671606,
+        "B": 0.6017408454686091
+      }
+    },
+    "calidad_aprobada": false,
+    "tiempo_aprobado": true
+  }
+}
