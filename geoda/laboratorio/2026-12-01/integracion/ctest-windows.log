@@ -1,0 +1,4 @@
+2026-12-02T04:57:18.7892375Z 1/3 Test #1: geoda_controlador ................   Passed    0.01 sec
+2026-12-02T04:57:18.8009513Z 2/3 Test #2: geoda_captura ....................   Passed    0.01 sec
+2026-12-02T04:57:19.1521448Z 3/3 Test #3: geoda_interfaz_vista .............   Passed    0.35 sec
+2026-12-02T04:57:19.1528661Z 100% tests passed, 0 tests failed out of 3

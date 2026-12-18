@@ -1,0 +1,10 @@
+criterio,id,version,escena,clave_bv,clave_be,n,mediana,p25,p75,teoria,error_pct
+maximo_por_combinacion,NVIDIA GeForce RTX 3090 · OPTIX,3.1,classroom,OPTIX|3.1,OPTIX|classroom,1818,1562.24,1361.69,1582.525,1510.718,-3.3
+maximo_por_combinacion,NVIDIA GeForce RTX 3090 · OPTIX,3.1,junkshop,OPTIX|3.1,OPTIX|junkshop,1818,1811.34,1574.344,1830.674,1601.53,-11.58
+maximo_por_combinacion,NVIDIA GeForce RTX 3090 · OPTIX,3.1,monster,OPTIX|3.1,OPTIX|monster,1818,3170.071,2778.279,3197.853,2729.436,-13.9
+misma_gpu_compatible,NVIDIA GeForce RTX 3090 · OPTIX,4.5,classroom,OPTIX|4.5,OPTIX|classroom,630,1378.949,1322.552,1420.131,1434.383,4.02
+misma_gpu_compatible,NVIDIA GeForce RTX 3090 · OPTIX,4.5,junkshop,OPTIX|4.5,OPTIX|junkshop,630,1572.902,1514.121,1618.268,1520.606,-3.32
+misma_gpu_compatible,NVIDIA GeForce RTX 3090 · OPTIX,4.5,monster,OPTIX|4.5,OPTIX|monster,630,2462.298,2376.388,2523.362,2591.519,5.25
+maximo_compatible,NVIDIA GeForce RTX 5090 · OPTIX,4.5,classroom,OPTIX|4.5,OPTIX|classroom,1555,3721.848,3598.441,3818.53,3980.363,6.95
+maximo_compatible,NVIDIA GeForce RTX 5090 · OPTIX,4.5,junkshop,OPTIX|4.5,OPTIX|junkshop,1555,3932.825,3814.7,4040.728,4219.63,7.29
+maximo_compatible,NVIDIA GeForce RTX 5090 · OPTIX,4.5,monster,OPTIX|4.5,OPTIX|monster,1555,7310.947,7097.495,7484.749,7191.377,-1.64
