@@ -1,0 +1,109 @@
+{
+  "blender": "5.2.3 LTS",
+  "referencia_s": 13.864276200009044,
+  "regiones_xyxy": {
+    "global": [
+      0,
+      0,
+      240,
+      160
+    ],
+    "borde_tablero": [
+      38,
+      32,
+      204,
+      89
+    ],
+    "sombra_bajo_mesa": [
+      72,
+      79,
+      149,
+      119
+    ]
+  },
+  "muestras_max": 128,
+  "muestras_min_adaptativo": 8,
+  "umbral_ruido_adaptativo": 0.035,
+  "umbral_ssim": 0.95,
+  "perdida_max_ssim_respecto_fijo": 0.005,
+  "ahorro_min_pct": 10,
+  "victorias_min_de_4": 3,
+  "pares": [
+    {
+      "orden": "AB",
+      "A": {
+        "segundos": 4.388009000016609,
+        "ssim": {
+          "global": 0.9486378272230512,
+          "borde_tablero": 0.9705362393254547,
+          "sombra_bajo_mesa": 0.6088532601671606
+        }
+      },
+      "B": {
+        "segundos": 1.2842439000087325,
+        "ssim": {
+          "global": 0.9322932839201268,
+          "borde_tablero": 0.9617351145975501,
+          "sombra_bajo_mesa": 0.6017408454686091
+        }
+      }
+    },
+    {
+      "orden": "BA",
+      "B": {
+        "segundos": 1.3079730000172276,
+        "ssim": {
+          "global": 0.9322932839201268,
+          "borde_tablero": 0.9617351145975501,
+          "sombra_bajo_mesa": 0.6017408454686091
+        }
+      },
+      "A": {
+        "segundos": 3.3059741999895778,
+        "ssim": {
+          "global": 0.9486378272230512,
+          "borde_tablero": 0.9705362393254547,
+          "sombra_bajo_mesa": 0.6088532601671606
+        }
+      }
+    },
+    {
+      "orden": "AB",
+      "A": {
+        "segundos": 3.851962499989895,
+        "ssim": {
+          "global": 0.9486378272230512,
+          "borde_tablero": 0.9705362393254547,
+          "sombra_bajo_mesa": 0.6088532601671606
+        }
+      },
+      "B": {
+        "segundos": 1.1784752999956254,
+        "ssim": {
+          "global": 0.9322932839201268,
+          "borde_tablero": 0.9617351145975501,
+          "sombra_bajo_mesa": 0.6017408454686091
+        }
+      }
+    },
+    {
+      "orden": "BA",
+      "B": {
+        "segundos": 1.2103542999830097,
+        "ssim": {
+          "global": 0.9322932839201268,
+          "borde_tablero": 0.9617351145975501,
+          "sombra_bajo_mesa": 0.6017408454686091
+        }
+      },
+      "A": {
+        "segundos": 3.432528400007868,
+        "ssim": {
+          "global": 0.9486378272230512,
+          "borde_tablero": 0.9705362393254547,
+          "sombra_bajo_mesa": 0.6088532601671606
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "practica": "blender.bi.m3.diorama",
+  "version_practica": 3,
+  "blender": "5.2.3 LTS",
+  "build": "e13b728c6880",
+  "cpu": "AMD Ryzen 5 7520U with Radeon Graphics",
+  "procesadores_logicos_SO": 8,
+  "sistema": "Windows-11-10.0.26100-SP0",
+  "motor": "CYCLES",
+  "dispositivo": "CPU",
+  "resolucion": [
+    1280,
+    720
+  ],
+  "muestras": 32,
+  "semilla": 42,
+  "denoiser": "OPENIMAGEDENOISE",
+  "transformacion_color": "AgX",
+  "ordenes": [
+    "AB",
+    "BA",
+    "BA",
+    "AB"
+  ],
+  "regla": {
+    "ahorro_mediano_min_pct": 10,
+    "victorias_min": 3,
+    "pixeles_distintos_max_por_par": 0
+  },
+  "calentamiento": {
+    "A": {
+      "archivo": "previo_A.png",
+      "segundos": 31.784604999993462,
+      "modo_hilos": "FIXED",
+      "hilos_informados_blender": 4,
+      "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+    },
+    "B": {
+      "archivo": "previo_B.png",
+      "segundos": 22.339851700002328,
+      "modo_hilos": "AUTO",
+      "hilos_informados_blender": 8,
+      "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+    }
+  },
+  "pares": [
+    {
+      "orden": "AB",
+      "A": {
+        "archivo": "par1_A.png",
+        "segundos": 28.855130599986296,
+        "modo_hilos": "FIXED",
+        "hilos_informados_blender": 4,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "B": {
+        "archivo": "par1_B.png",
+        "segundos": 22.156376599974465,
+        "modo_hilos": "AUTO",
+        "hilos_informados_blender": 8,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "pixeles_distintos": 0,
+      "diferencia_max_canal": 0,
+      "ahorro_pct": 23.21512279003517
+    },
+    {
+      "orden": "BA",
+      "B": {
+        "archivo": "par2_B.png",
+        "segundos": 21.71011849999195,
+        "modo_hilos": "AUTO",
+        "hilos_informados_blender": 8,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "A": {
+        "archivo": "par2_A.png",
+        "segundos": 31.39750149997417,
+        "modo_hilos": "FIXED",
+        "hilos_informados_blender": 4,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "pixeles_distintos": 0,
+      "diferencia_max_canal": 0,
+      "ahorro_pct": 30.853993270739043
+    },
+    {
+      "orden": "BA",
+      "B": {
+        "archivo": "par3_B.png",
+        "segundos": 25.51059799999348,
+        "modo_hilos": "AUTO",
+        "hilos_informados_blender": 8,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "A": {
+        "archivo": "par3_A.png",
+        "segundos": 29.78155539999716,
+        "modo_hilos": "FIXED",
+        "hilos_informados_blender": 4,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "pixeles_distintos": 0,
+      "diferencia_max_canal": 0,
+      "ahorro_pct": 14.340948088977544
+    },
+    {
+      "orden": "AB",
+      "A": {
+        "archivo": "par4_A.png",
+        "segundos": 28.56693540001288,
+        "modo_hilos": "FIXED",
+        "hilos_informados_blender": 4,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "B": {
+        "archivo": "par4_B.png",
+        "segundos": 21.160216799995396,
+        "modo_hilos": "AUTO",
+        "hilos_informados_blender": 8,
+        "sha256_rgb8": "19a2a2c7bfee0070aaa611746d8efb37e45bb52620f180688a34c8b78dff9bda"
+      },
+      "pixeles_distintos": 0,
+      "diferencia_max_canal": 0,
+      "ahorro_pct": 25.927592499173524
+    }
+  ],
+  "resumen": {
+    "mediana_4_s": 29.318342999991728,
+    "mediana_auto_s": 21.933247549983207,
+    "ahorro_mediano_emparejado_pct": 24.571357644604348,
+    "victorias_auto": 4,
+    "pares_identicos": 4,
+    "cumple_regla": true
+  }
+}
